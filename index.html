@@ -41,6 +41,11 @@ p{margin:.5em auto;max-width:30ch;text-wrap:balance;word-break:keep-all;text-sha
 #say{position:fixed;left:50%;top:calc(92px + env(safe-area-inset-top));transform:translate(-50%,-8px);background:#2b2417d9;border-radius:14px;padding:9px 18px;font-size:19px;white-space:nowrap;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}#say.on{opacity:1;transform:translate(-50%,0)}#say.red{background:#b5231ce6}
 .st{display:flex;justify-content:center;gap:12px;margin:0 0 12px}.st i{width:62px;height:62px;border-radius:50%;border:2px dashed #b9a582;color:#b9a582;display:grid;place-content:center;font-style:normal;font-size:16px}.st .ok{border:3px solid #b5231c;color:#b5231c;transform:rotate(-9deg);font-weight:700}
 .nums{font-size:16px;line-height:1.6;margin-bottom:8px;color:#3a2a1a}.nums.dim{font-size:13px;color:#7a5c3c;margin-bottom:18px}
+#pk{display:grid;justify-items:center;line-height:1.1;color:#ffe2a0;font-size:19px;margin-top:4px;padding:4px 7px 3px;border-radius:10px;background:#2b2417b8}#pk svg{display:block}#pk.hit{animation:shake .5s;color:#fff;background:#8d2a1e}
+@keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+#pop{position:fixed;left:50%;top:33%;transform:translate(-50%,8px) scale(.8);font-size:27px;font-weight:700;color:#ffdf94;text-shadow:0 2px 0 #3a2206,0 0 14px #2b1804;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .25s}#pop.on{opacity:1;animation:pop .35s cubic-bezier(.2,1.6,.4,1) forwards}#pop.bad{color:#fff;font-size:19px;background:#8d2a1ee0;padding:7px 16px;border-radius:12px;text-shadow:none}
+@keyframes pop{to{transform:translate(-50%,0) scale(1)}}
+.pts{font-size:17px;margin-bottom:4px}.pts b{font-size:34px;color:#b5231c;font-variant-numeric:tabular-nums}.pts em{font-style:normal;color:#b5231c;font-size:15px}
 @media(min-aspect-ratio:1/1){#dial{left:calc(184px + env(safe-area-inset-left))}}
 #letter{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#1d1c1066}
 .paper{width:min(400px,100%);background:#fbf3dc;color:#3a2a1a;border-radius:4px;padding:30px 26px 26px;text-align:center;box-shadow:0 18px 60px #1a0f0699;animation:up .6s cubic-bezier(.2,.8,.3,1);border-top:8px solid #b5231c}
@@ -48,7 +53,11 @@ p{margin:.5em auto;max-width:30ch;text-wrap:balance;word-break:keep-all;text-sha
 .paper p{font:29px/1.35 "Nanum Pen Script",cursive;text-shadow:none;margin:6px auto 22px;max-width:none;word-break:keep-all}.paper small{font-size:15px;color:#7a5c3c}
 @keyframes up{from{transform:translateY(60px) rotate(-3deg);opacity:0}}
 #load{font-size:16px}
-@media(prefers-reduced-motion:reduce){.paper{animation:none}}
+#letter{overflow:auto}
+@media(max-height:500px){#letter{padding:8px}.pts{margin-bottom:0}.pts b{font-size:27px;line-height:1.1}#pop{top:37%}h1{font-size:40px}#title{padding-top:14px;padding-bottom:16px}.paper{padding:12px 22px 14px;width:min(520px,100%)}.paper p{font-size:23px;margin:2px auto 8px}.st{margin-bottom:6px}.st i{width:46px;height:46px;font-size:13px}.nums{font-size:14px;line-height:1.45;margin-bottom:4px}.nums.dim{margin-bottom:9px}.paper .go{padding-top:9px;padding-bottom:9px}
+#note{left:calc(16px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));width:236px;transform:translate(0,-10px)}#note.on{transform:none}#note p{font-size:19px}#note.on~#say,#say{top:calc(84px + env(safe-area-inset-top));font-size:16px;padding:6px 14px}
+#ctl button{bottom:calc(20px + env(safe-area-inset-bottom))}#dial{left:calc(110px + env(safe-area-inset-left));bottom:10px;transform:none;scale:.85;transform-origin:0 100%}#hint{bottom:112px}}
+@media(prefers-reduced-motion:reduce){.paper,#pk.hit,#pop.on{animation:none}#pop.on{transform:translate(-50%,0)}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.min.js"}}</script>
 </head><body>
@@ -56,11 +65,12 @@ p{margin:.5em auto;max-width:30ch;text-wrap:balance;word-break:keep-all;text-sha
 <div id="title"><div><h1>숲길 편지 배달</h1><p>아침 숲을 달려 우체통 세&nbsp;곳에 편지를 전해 주세요.</p></div>
 <div><button class="go" id="start" hidden>출발하기</button><p id="load" role="status">숲을 준비하고 있습니다</p></div></div>
 <div id="hud" hidden><div class="row"><span>시간<b id="time">0:00</b></span><span>우체통<b id="dist">0</b> m</span></div><div id="bar"><i></i></div></div>
-<div id="side" hidden><button id="mute" aria-label="소리 끄기"></button><div id="mail"></div></div>
+<div id="side" hidden><button id="mute" aria-label="소리 끄기"></button><div id="mail"></div><div id="pk"></div></div>
 <div id="ctl" hidden><button id="brake" aria-label="브레이크, 누르고 있기"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="15" cy="15" r="8"/><path d="M4.5 7a13 13 0 000 16M25.500 7a13 13 0 010 16M15 10.500v5.500M15 19v.6" stroke-linecap="round"/></svg>브레이크</button><button id="boost" class="full" aria-label="부스터"><svg width="30" height="30" viewBox="0 0 30 30" fill="currentColor"><path d="M16.500 2L6 17h7l-1.500 11L23 12h-7.500z"/></svg>부스터</button><div id="dial" role="img" aria-label="속도계"></div></div>
 <div id="note" role="status"><small id="nt"></small><p id="np"></p></div>
+<div id="pop" role="status"></div>
 <div id="say" role="status"></div>
 <div id="hint" hidden><span>◀ 왼쪽 누르기</span><span>오른쪽 누르기 ▶</span></div>
 <div id="letter" hidden role="dialog" aria-modal="true" aria-labelledby="lt"><div class="paper"><small id="ln"></small><p id="lt"></p><div id="res"></div><button class="go" id="next"></button><div class="src">숲 재료 <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> · 3D 도구 <a href="https://www.blender.org" target="_blank" rel="noopener">Blender</a>, <a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a></div></div></div>
-<script type="module" src="game.js"></script>
+<script type="module" src="game.js?v=d8563c69"></script>
 </body></html>

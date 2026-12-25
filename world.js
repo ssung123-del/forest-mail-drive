@@ -1,6 +1,6 @@
 // The road, the ground and everything that grows on it.
 import * as T from 'three'
-import { COURSE } from './course.js'
+import { COURSE } from './course.js?v=d8563c69'
 export const LEN = 640, CH = 40
 export const SUN = new T.Vector3(-0.62, 0.60, -0.50).normalize()
 const mix = (a, b, t) => a + (b - a) * t
@@ -94,7 +94,7 @@ export function lit(m, o = {}) {
   return m
 }
 
-const b64 = (s, A) => new A(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer)
+export const b64 = (s, A) => new A(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer)
 export function geo(o) {
   const g = new T.BufferGeometry(), p = b64(o.p, Int16Array), P = new Float32Array(p.length)
   for (let i = 0; i < p.length; i++) P[i] = p[i] / 32767 * o.s

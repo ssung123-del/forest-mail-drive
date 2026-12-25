@@ -1,6 +1,6 @@
 // Things that fly, flow and get left behind: dust, splashes, brooks and wheel tracks.
 import * as T from 'three'
-import { U, MIST, ROAD, LM, STREAMS, puddles, inPuddle, roadX, streamZ, level, height } from './world.js'
+import { U, MIST, ROAD, LM, STREAMS, puddles, inPuddle, roadX, streamZ, level, height } from './world.js?v=d8563c69'
 export const PX = { value: 800 }
 class Pool {
   constructor(scene, n, hard) {

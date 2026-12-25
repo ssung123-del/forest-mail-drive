@@ -23,6 +23,7 @@ export const sound = {
   },
   splash(k) { whoosh('bandpass', 900, 2600, 0.5, 0.75, 0.55 * k); whoosh('lowpass', 420, 120, 0.7, 0.35, 0.5 * k) },
   thump(k) { if (!A) return; const t = A.currentTime, o = A.createOscillator(), g = A.createGain(); o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.16); g.gain.setValueAtTime(0.5 * k, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28); o.connect(g).connect(out); o.start(t); o.stop(t + 0.3); whoosh('bandpass', 2400, 1500, 3, 0.09, 0.22 * k) },
+  nice(n) { if (!A) return; const k = 2 ** (Math.min(n - 1, 6) * 2 / 12), t = A.currentTime; [784, 1175].forEach((f, i) => tone(f * k, t + i * 0.07, 0.5, 0.10)) },
   crack(k) { if (!A || k < 0.05) return; k = Math.min(1, k); whoosh('bandpass', 1500, 700, 2.5, 0.12, 0.5 * k); const t = A.currentTime; [310, 205].forEach((f, i) => tone(f * (0.9 + Math.random() * 0.2), t + i * 0.035, 0.12, 0.16 * k)) },
   boost() { whoosh('bandpass', 300, 2100, 0.8, 1.5, 0.34); whoosh('lowpass', 160, 90, 0.7, 0.5, 0.55) },
   chime() { if (A) [523, 659, 784, 1047].forEach((f, i) => tone(f, A.currentTime + i * 0.13, 1.3, 0.11)) },
