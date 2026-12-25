@@ -1,6 +1,6 @@
 // The road, the ground and everything that grows on it.
 import * as T from 'three'
-import { COURSE } from './course.js?v=d8563c69'
+import { COURSE } from './course.js?v=7e6320b4'
 export const LEN = 640, CH = 40
 export const SUN = new T.Vector3(-0.62, 0.60, -0.50).normalize()
 const mix = (a, b, t) => a + (b - a) * t
@@ -49,7 +49,8 @@ function land(x, z) {
 
 // Sunlight, shade and contact shadow were worked out in Blender and are read from one picture:
 // red = sun reaching the ground, green = sun under the big trees only, blue = open sky.
-export const U = { uT: { value: 0 }, uSun: { value: SUN }, uDap: { value: null }, uLM: { value: null }, uBus: { value: 0 }, uWake: { value: new T.Vector4() }, uFog: { value: new T.Color(0.30, 0.335, 0.30) }, uGlow: { value: new T.Color(1.75, 1.42, 0.96) } }
+export const U = { uT: { value: 0 }, uSun: { value: SUN }, uDap: { value: null }, uLM: { value: null }, uBus: { value: 0 }, uWake: { value: new T.Vector4() }, uFog: { value: new T.Color(0.30, 0.335, 0.30) }, uGlow: { value: new T.Color(1.75, 1.42, 0.96) },
+  uTint: { value: new T.Vector3(1, 1, 1) }, uAmb: { value: new T.Vector3(1, 1, 1) }, uShaft: { value: new T.Vector3() }, uMote: { value: new T.Vector3() }, uFly: { value: 0 }, uHead: { value: new T.Vector4() }, uHeadD: { value: new T.Vector3(0, 0, -1) }, uLamp: { value: new T.Vector4() } }
 export const MIST = `
 uniform vec3 uSun,uFog,uGlow;
 vec3 mist(vec3 d){float s=max(dot(d,uSun),0.);return mix(uFog,uGlow,.13+.26*s*s+.5*pow(s,9.))*(1.+.25*clamp(d.y,0.,1.));}`
@@ -74,7 +75,7 @@ export function lit(m, o = {}) {
       vWP=(modelMatrix*w).xyz;vUp=0.;
       ${at ? `vUp=max(vWP.y-${at},0.);` : ''}vRC=rc(vWP.xz-uSun.xz/uSun.y*min(vUp,6.));}`)
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP;varying vec2 vRC;varying float vUp;uniform sampler2D uDap,uLM;uniform float uT;${MIST}
+      varying vec3 vWP;varying vec2 vRC;varying float vUp;uniform sampler2D uDap,uLM;uniform float uT;uniform vec3 uTint,uHeadD;uniform vec4 uHead,uLamp;${MIST}
       float dapple(vec3 p){vec2 q=p.xz-uSun.xz/uSun.y*p.y;q+=vec2(sin(uT*.5),cos(uT*.41))*.12;
         float a=texture2D(uDap,q/31.).r,b=texture2D(uDap,q.yx/11.3+.37).r;return smoothstep(.24,.66,a*.72+b*.42);}
       ${LM}
@@ -85,7 +86,10 @@ export function lit(m, o = {}) {
       : o.kind === 'trunk' ? `float dp=mix(L.g,dapple(vWP),smoothstep(.0,.6,vUp));reflectedLight.directDiffuse*=dp;reflectedLight.directSpecular*=dp;float ao=mix(.55,1.,smoothstep(0.,2.5,vUp));`
       : `float dp=L.g${o.kind === 'bus' ? '*.92+.08' : ''};reflectedLight.directDiffuse*=dp;reflectedLight.directSpecular*=dp;float ao=mix(L.b,1.,clamp(vUp*.7,0.,1.));`}
       reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao;
-      ${o.glow ? `vec3 vd=normalize(vWP-cameraPosition);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.35,1.42,.40)*${o.glow}*(.22+1.6*pow(max(dot(vd,uSun),0.),2.))*dp;` : ''}}`)
+      ${o.glow ? `vec3 vd=normalize(vWP-cameraPosition);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.35,1.42,.40)*uTint*${o.glow}*(.22+1.6*pow(max(dot(vd,uSun),0.),2.))*dp;` : ''}
+      // The bus's own headlights and the lantern on the next post box.
+      ${o.root === 'bus' ? '' : `if(uHead.w>0.){vec3 h=vWP-uHead.xyz;float hd=length(h);h/=hd;float k=smoothstep(.62,.97,dot(h,uHeadD))*uHead.w/(3.+hd*hd*.055);vec3 hv=(viewMatrix*vec4(-h,0.)).xyz;reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.,.82,.54)*k*(.25+.75*max(dot(normal,hv),0.));}`}
+      if(uLamp.w>0.){vec3 h=uLamp.xyz-vWP;float d2=dot(h,h);if(d2<120.){vec3 hv=(viewMatrix*vec4(h/sqrt(d2),0.)).xyz;reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.,.55,.2)*uLamp.w/(.6+d2)*(.3+.7*max(dot(normal,hv),0.));}}}`)
       .replace('#include <fog_fragment>', `{vec3 e=vWP-cameraPosition;float d=length(e);float f=1.-exp(-pow(d*.0172,2.1));gl_FragColor.rgb=mix(gl_FragColor.rgb,mist(e/d),f);}`)
     if (o.leaf) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
     if (o.frag) for (const [a, b] of o.frag) s.fragmentShader = s.fragmentShader.replace(a, b)
@@ -148,8 +152,8 @@ export function build(scene, M, X, stops, big) {
   const leaf = (map, cut, glow, wind, color) => lit(new T.MeshStandardMaterial({ map, color: new T.Color(...color), alphaTest: cut, alphaToCoverage: true, side: T.DoubleSide, roughness: 0.82, vertexColors: true, envMapIntensity: 0.55 }), { glow, wind, root: 'inst', leaf: 1, key: 'leaf' })
   const fernM = leaf(X.frond, 0.42, 0.75, 'max(position.y,0.)*.10', [0.66, 0.70, 0.46]), clumpM = leaf(X.clump, 0.36, 0.7, 'color.r*.03', [1.42, 1.5, 1.05])
   const shroomM = lit(new T.MeshStandardMaterial({ roughness: 0.55, vertexColors: true }), { glow: 0.18, root: 'inst', key: 'shroom' })
-  const K = { tree_a: bark, tree_b: bark, tree_c: bark, log: logM, rock_a: stone, rock_b: stone, rock_c: stone, peb_a: pebM, peb_b: pebM, fern_a: fernM, fern_b: fernM, fern_c: fernM, shroom: shroomM, stump_a: obM, stump_b: obM, boulder: obM, logw: obM }
-  const GEO = {}; for (const k in K) GEO[k] = geo(M[k]); const CL = [0.56, 0.62, 0.8, 0.97].map((t, i) => clumpGeo(i, t))
+  const K = { tree_a: bark, tree_b: bark, tree_c: bark, log: logM, rock_a: stone, rock_b: stone, rock_c: stone, peb_a: pebM, peb_b: pebM, fern_a: fernM, fern_b: fernM, fern_c: fernM, shroom: shroomM }
+  const GEO = {}; for (const k in K) GEO[k] = geo(M[k]); const kit = { mat: obM }; for (const k of ['stump_a', 'stump_b', 'boulder', 'logw']) kit[k] = geo(M[k]); const CL = [0.56, 0.62, 0.8, 0.97].map((t, i) => clumpGeo(i, t))
   const o = new T.Object3D(), col = new T.Color(), byChunk = {}
   // Everything Blender planted, at exactly the spot whose shadow it baked.
   o.rotation.order = 'ZYX'
@@ -184,14 +188,14 @@ export function build(scene, M, X, stops, big) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(C, 3)); g.setAttribute('q', new T.Float32BufferAttribute(Q, 3)); g.setIndex(I)
   const shafts = new T.Mesh(g, new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
     vertexShader: `attribute vec3 q;uniform vec3 uSun;varying vec2 v;varying float f;void main(){vec3 c=position,s=normalize(cross(uSun,cameraPosition-c));vec3 p=c+uSun*q.y*24.+s*q.x*q.z*(1.+q.y*.5);v=q.xy;float d=distance(cameraPosition.xz,c.xz);f=smoothstep(7.,17.,d)*(1.-smoothstep(55.,85.,d));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-    fragmentShader: `uniform float uT;varying vec2 v;varying float f;void main(){float a=1.-v.x*v.x;a*=a*smoothstep(0.,.12,v.y)*(1.-v.y);gl_FragColor=vec4(vec3(1.,.80,.46)*a*f*.15,1.);}` }))
+    fragmentShader: `uniform float uT;uniform vec3 uShaft;varying vec2 v;varying float f;void main(){float a=1.-v.x*v.x;a*=a*smoothstep(0.,.12,v.y)*(1.-v.y);gl_FragColor=vec4(uShaft*a*f,1.);}` }))
   shafts.frustumCulled = false; scene.add(shafts)
   const mp = new Float32Array(150 * 3).map(() => sr()), mg = new T.BufferGeometry(); mg.setAttribute('position', new T.BufferAttribute(mp, 3))
   const motes = new T.Points(mg, new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-    vertexShader: `uniform float uT;varying float a;void main(){vec3 b=vec3(22.,8.,22.),p=mod(position*b+vec3(uT*.25,sin(uT*.3+position.x*20.)*.5,uT*.18)-cameraPosition,b)-b*.5+cameraPosition;vec4 m=viewMatrix*vec4(p,1.);a=(.5+.5*sin(uT*1.3+position.y*40.))*smoothstep(1.,4.,-m.z);gl_PointSize=clamp(34./-m.z,1.,9.);gl_Position=projectionMatrix*m;}`,
-    fragmentShader: `varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(1.,.85,.5)*smoothstep(.5,.1,d)*a*.5,1.);}` }))
+    vertexShader: `uniform float uT,uFly;varying float a;void main(){vec3 b=vec3(22.,8.,22.),p=mod(position*b+vec3(uT*.25,sin(uT*.3+position.x*20.)*.5,uT*.18)-cameraPosition,b)-b*.5+cameraPosition;vec4 m=viewMatrix*vec4(p,1.);a=(.5+.5*sin(uT*1.3+position.y*40.))*smoothstep(1.,4.,-m.z);float w=max(sin(uT*(.7+position.z)+position.x*60.),0.);a=mix(a,w*w*w*2.2*smoothstep(2.,5.,-m.z),uFly);gl_PointSize=clamp(mix(34.,95.,uFly)/-m.z,1.,16.);gl_Position=projectionMatrix*m;}`,
+    fragmentShader: `uniform vec3 uMote;varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(uMote*smoothstep(.5,.1,d)*a,1.);}` }))
   motes.frustumCulled = false; scene.add(motes)
   const sky = new T.Mesh(new T.SphereGeometry(150, 24, 12), new T.ShaderMaterial({ uniforms: U, side: T.BackSide, depthWrite: false, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=(projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.)).xyww;}', fragmentShader: `varying vec3 d;${MIST}void main(){gl_FragColor=vec4(mist(normalize(d)),1.);}` }))
   sky.frustumCulled = false; sky.renderOrder = 2; scene.add(sky)
-  return { cull: z => { for (const g of chunks) { const a = g.userData.z - z, d = -a - CH / 2; g.visible = a < 32 && -a < 108; if (g.visible) { for (const m of g.userData.thin) m.count = Math.ceil(m.userData.n * (d < 22 ? 1 : d < 48 ? 0.62 : 0.34)); for (const m of g.userData.small || []) m.visible = d < 45 } } } }
+  return { kit, cull: z => { for (const g of chunks) { const a = g.userData.z - z, d = -a - CH / 2; g.visible = a < 32 && -a < 108; if (g.visible) { for (const m of g.userData.thin) m.count = Math.ceil(m.userData.n * (d < 22 ? 1 : d < 48 ? 0.62 : 0.34)); for (const m of g.userData.small || []) m.visible = d < 45 } } } }
 }

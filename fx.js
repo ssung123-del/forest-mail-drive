@@ -1,14 +1,14 @@
 // Things that fly, flow and get left behind: dust, splashes, brooks and wheel tracks.
 import * as T from 'three'
-import { U, MIST, ROAD, LM, STREAMS, puddles, inPuddle, roadX, streamZ, level, height } from './world.js?v=d8563c69'
+import { U, MIST, ROAD, LM, STREAMS, puddles, inPuddle, roadX, streamZ, level, height } from './world.js?v=7e6320b4'
 export const PX = { value: 800 }
 class Pool {
   constructor(scene, n, hard) {
     this.n = n; this.i = 0; this.p = new Float32Array(n * 3); this.c = new Float32Array(n * 4); this.s = new Float32Array(n * 2); this.o = Array.from({ length: n }, () => ({ t: 1, l: 1 }))
     const g = this.g = new T.BufferGeometry(); for (const [k, a, w] of [['position', this.p, 3], ['c', this.c, 4], ['s', this.s, 2]]) g.setAttribute(k, new T.BufferAttribute(a, w).setUsage(T.DynamicDrawUsage))
     const m = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...U, uPx: PX },
-      vertexShader: `attribute vec4 c;attribute vec2 s;uniform float uPx;uniform sampler2D uLM;varying vec4 k;varying float r;${ROAD}${LM}
-        void main(){vec4 m=viewMatrix*vec4(position,1.);float L=lm(rc(position.xz)).g;k=vec4(c.rgb*(.42+${hard ? '1.1' : '.95'}*L),c.a);r=s.y;gl_PointSize=clamp(s.x*uPx/-m.z,${hard ? '1.6' : '1.'},420.);gl_Position=projectionMatrix*m;if(c.a<=0.)gl_Position=vec4(2.,2.,2.,1.);}`,
+      vertexShader: `attribute vec4 c;attribute vec2 s;uniform float uPx;uniform vec3 uAmb;uniform sampler2D uLM;varying vec4 k;varying float r;${ROAD}${LM}
+        void main(){vec4 m=viewMatrix*vec4(position,1.);float L=lm(rc(position.xz)).g;k=vec4(c.rgb*(.42+${hard ? '1.1' : '.95'}*L)*mix(uAmb,vec3(1.),step(1.5,c.r)),c.a);r=s.y;gl_PointSize=clamp(s.x*uPx/-m.z,${hard ? '1.6' : '1.'},420.);gl_Position=projectionMatrix*m;if(c.a<=0.)gl_Position=vec4(2.,2.,2.,1.);}`,
       fragmentShader: hard ? 'varying vec4 k;varying float r;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;gl_FragColor=vec4(k.rgb*(1.25-.6*d),k.a*(1.-d*d*.6));}'
         : 'uniform sampler2D uDap;varying vec4 k;varying float r;void main(){vec2 q=gl_PointCoord-.5;float d=length(q)*2.,a=r*6.28,n=texture2D(uDap,mat2(cos(a),-sin(a),sin(a),cos(a))*q*.55+r*7.).r;float s=smoothstep(1.,.15,d+(.5-n)*.55);gl_FragColor=vec4(k.rgb*(.85+.3*n),s*k.a);}' }))
     m.frustumCulled = false; m.renderOrder = 6; scene.add(m)
@@ -27,16 +27,16 @@ export function effects(scene, X) {
   // Brooks
   const wm = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...U, nm: { value: X.turf_n } },
     vertexShader: 'attribute float d;varying float vD;varying vec3 vWP;void main(){vD=d;vWP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform sampler2D nm,uDap,uLM;uniform float uT;uniform vec4 uWake;varying float vD;varying vec3 vWP;${MIST}${ROAD}${LM}
+    fragmentShader: `uniform sampler2D nm,uDap,uLM;uniform float uT;uniform vec4 uWake;uniform vec3 uAmb,uTint;varying float vD;varying vec3 vWP;${MIST}${ROAD}${LM}
       void main(){vec2 p=vWP.xz;vec2 a=texture2D(nm,p*.23+uT*vec2(.055,.012)).xy*2.-1.,b=texture2D(nm,p*.61+uT*vec2(.13,-.03)).xy*2.-1.;vec2 n=a*.8+b*.6;float fo=texture2D(uDap,p*.42+n*.05-uT*vec2(.05,.0)).r;
         vec2 w=p-uWake.xy;float d=length(w),ring=sin(d*6.5-uT*13.)*exp(-d*.55)*uWake.z;n+=w/max(d,.1)*ring*1.5;
         float dep=vD-.02*fo;if(dep<0.)discard;
         vec3 V=normalize(cameraPosition-vWP),N=normalize(vec3(n.x*.30,1.,n.y*.30)),L=lm(rc(p)),Rr=reflect(-V,N);Rr.y=abs(Rr.y);
         float F=.03+.97*pow(1.-max(dot(N,V),0.),4.);float tr=texture2D(uDap,vec2(atan(Rr.x,Rr.z)*1.1,.31)).r;
-        vec3 re=mist(Rr)*mix(.22,.95,smoothstep(.15,.65,tr));vec3 body=mix(vec3(.21,.145,.075),vec3(.055,.062,.034),smoothstep(0.,.34,dep))*(.45*L.b+1.35*L.g);
+        vec3 re=mist(Rr)*mix(.22,.95,smoothstep(.15,.65,tr));vec3 body=mix(vec3(.21,.145,.075),vec3(.055,.062,.034),smoothstep(0.,.34,dep))*(.45*L.b+1.35*L.g)*uAmb;
         float sp=pow(max(dot(N,normalize(uSun+V)),0.),240.)*22.*L.g;
         float foam=smoothstep(.10,.0,dep)*smoothstep(.42,.75,fo)*.55+smoothstep(1.,.2,d*.42)*uWake.z*smoothstep(.25,.7,fo)*.8;
-        vec3 c=mix(body,re,F)+vec3(1.,.86,.6)*sp+vec3(.75,.74,.66)*foam*(.4+.8*L.g);float al=clamp(mix(smoothstep(0.,.05,dep)*mix(.42,.80,smoothstep(.05,.36,dep)),1.,F)+sp+foam,0.,1.);
+        vec3 c=mix(body,re,F)+vec3(1.,.86,.6)*uTint*sp+vec3(.75,.74,.66)*uAmb*foam*(.4+.8*L.g);float al=clamp(mix(smoothstep(0.,.05,dep)*mix(.42,.80,smoothstep(.05,.36,dep)),1.,F)+sp+foam,0.,1.);
         vec3 e=vWP-cameraPosition;float q=length(e),f=1.-exp(-pow(q*.0172,2.1));gl_FragColor=vec4(mix(c,mist(e/q),f),al);}` })
   for (const s of STREAMS) {
     const P = [], D = [], I = [], x0 = roadX(-s), M = 14, K = 100

@@ -19,11 +19,12 @@ export const sound = {
     for (const [o, m] of eng) o.frequency.setTargetAtTime(f * m, t, 0.15)
     engF.frequency.setTargetAtTime(170 + v * 38, t, 0.2); engG.gain.setTargetAtTime(0.075 + v * 0.006, t, 0.2); grit.gain.setTargetAtTime(v * (rough ? 0.016 : 0.008), t, 0.15)
     skid.gain.setTargetAtTime(slide * Math.min(1, v / 7) * 0.10, t, 0.05); flow.gain.setTargetAtTime(wet * Math.min(1.3, v / 6) * 0.22, t, 0.07)
-    if (t > nextBird) { nextBird = t + 1.4 + Math.random() * 4; bird(t) }
+    if (t > nextBird) { nextBird = t + 1.4 + Math.random() * 4; sound.night ? cricket(t) : bird(t) }
   },
   splash(k) { whoosh('bandpass', 900, 2600, 0.5, 0.75, 0.55 * k); whoosh('lowpass', 420, 120, 0.7, 0.35, 0.5 * k) },
   thump(k) { if (!A) return; const t = A.currentTime, o = A.createOscillator(), g = A.createGain(); o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.16); g.gain.setValueAtTime(0.5 * k, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28); o.connect(g).connect(out); o.start(t); o.stop(t + 0.3); whoosh('bandpass', 2400, 1500, 3, 0.09, 0.22 * k) },
   nice(n) { if (!A) return; const k = 2 ** (Math.min(n - 1, 6) * 2 / 12), t = A.currentTime; [784, 1175].forEach((f, i) => tone(f * k, t + i * 0.07, 0.5, 0.10)) },
+  yip(k) { if (A) [[620, 980], [700, 1120]].forEach(([a, b], i) => { const t = A.currentTime + i * 0.17, o = A.createOscillator(), g = A.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(a * k, t); o.frequency.exponentialRampToValueAtTime(b * k, t + 0.05); o.frequency.exponentialRampToValueAtTime(a * 0.8 * k, t + 0.13); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.13, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15); o.connect(g).connect(out); o.start(t); o.stop(t + 0.16) }) },
   crack(k) { if (!A || k < 0.05) return; k = Math.min(1, k); whoosh('bandpass', 1500, 700, 2.5, 0.12, 0.5 * k); const t = A.currentTime; [310, 205].forEach((f, i) => tone(f * (0.9 + Math.random() * 0.2), t + i * 0.035, 0.12, 0.16 * k)) },
   boost() { whoosh('bandpass', 300, 2100, 0.8, 1.5, 0.34); whoosh('lowpass', 160, 90, 0.7, 0.5, 0.55) },
   chime() { if (A) [523, 659, 784, 1047].forEach((f, i) => tone(f, A.currentTime + i * 0.13, 1.3, 0.11)) },
@@ -32,6 +33,7 @@ export const sound = {
 }
 function whoosh(type, f0, f1, q, len, v) { if (!A) return; const t = A.currentTime, s = A.createBufferSource(), F = A.createBiquadFilter(), g = A.createGain(); s.buffer = noiseB; F.type = type; F.Q.value = q; F.frequency.setValueAtTime(f0, t); F.frequency.exponentialRampToValueAtTime(f1, t + len * 0.6); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + len); s.connect(F).connect(g).connect(out); s.start(t, Math.random()); s.stop(t + len) }
 function tone(f, t, len, v) { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g).connect(out); o.start(t); o.stop(t + len) }
+function cricket(t) { const f = 4100 + Math.random() * 500, n = 3 + Math.random() * 4 | 0; for (let i = 0; i < n * 3; i++) tone(f, t + i * 0.045 + (i / 3 | 0) * 0.12, 0.04, 0.012); if (Math.random() < 0.22) for (const [d, l] of [[0, 0.3], [0.45, 0.6]]) tone(330, t + 0.6 + d, l, 0.05) }
 function bird(t) {
   const n = 2 + Math.random() * 4 | 0, base = 2300 + Math.random() * 1900, P = A.createStereoPanner ? A.createStereoPanner() : A.createGain(); if (P.pan) P.pan.value = Math.random() * 1.6 - 0.8; P.connect(out)
   for (let i = 0; i < n; i++) { const o = A.createOscillator(), g = A.createGain(), s = t + i * 0.16, k = 0.012 + Math.random() * 0.014; o.frequency.setValueAtTime(base, s); o.frequency.exponentialRampToValueAtTime(base * (1.15 + Math.random() * 0.4), s + 0.05); o.frequency.exponentialRampToValueAtTime(base * 0.86, s + 0.12); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(k, s + 0.02); g.gain.linearRampToValueAtTime(0, s + 0.13); o.connect(g).connect(P); o.start(s); o.stop(s + 0.15) }

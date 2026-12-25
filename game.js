@@ -1,26 +1,29 @@
 // Forest mail bus: loading, driving, deliveries, camera and the final picture.
 import * as T from 'three'
-import { build, geo, lit, U, SUN, LEN, roadX, roadA, side, height, waterAt, brook, clamp, ss } from './world.js?v=d8563c69'
-import { effects, PX } from './fx.js?v=d8563c69'
-import { course, ground, SOFT } from './crash.js?v=d8563c69'
-import { sound } from './sound.js?v=d8563c69'
+import { build, geo, lit, U, SUN, LEN, roadX, roadA, side, height, waterAt, brook, clamp, ss } from './world.js?v=7e6320b4'
+import { effects, PX } from './fx.js?v=7e6320b4'
+import { course, ground, SOFT } from './crash.js?v=7e6320b4'
+import { sound } from './sound.js?v=7e6320b4'
+import { COURSE } from './course.js?v=7e6320b4'
+import { mem, LETTERS, got, draw as letter, ghost } from './keep.js?v=7e6320b4'
+import { animals } from './animal.js?v=7e6320b4'
+import { moods, MOOD, byClock } from './mood.js?v=7e6320b4'
 const $ = i => document.getElementById(i), calm = matchMedia('(prefers-reduced-motion:reduce)').matches
 const STOPS = [150, 330, 520]
-const LETTERS = ['오늘도 여기까지 잘 왔어요. 천천히 가도 길은 이어집니다.', '당신이 건넨 안부 한마디가 누군가에게는 하루를 버틸 힘이 되었대요.', '숲이 깊어 보여도 빛은 늘 잎사귀 사이로 들어옵니다. 힘내요!']
 const S = { mode: 'load', x: 0, z: 0, a: 0, v: 0, st: 0, stop: 0, t: 0, fly: 0, key: 0, touch: new Map(), spin: 0, camA: 0,
   va: 0, Y: 0, vY: 0, P: 0, vP: 0, R: 0, vR: 0, h: null, wy: [0, 0, 0, 0], air: 0, lat: 0, lon: 0, wet: 0, drip: 0, slope: 0, cy: 0, shake: 0, lx: 0, lvx: 0, lz: 0, lvz: 0, ly: 0, lvy: 0,
-  brake: false, burst: false, charge: 1, kick: 0, lk: 0, kx: 0, kz: 0, side0: 0, time: 0, said: '', look: 0, flag: null, note: 0, lose: 0, say: null, packs: 5, leapT: 0, leapt: -1, j0: null, jump: 0, far: 0, dry: true, pop: 0 }
+  brake: false, burst: false, charge: 1, kick: 0, lk: 0, kx: 0, kz: 0, side0: 0, time: 0, said: '', look: 0, flag: null, note: 0, lose: 0, say: null, packs: 5, leapT: 0, leapt: -1, j0: null, jump: 0, far: 0, dry: true, pop: 0, splits: [], seen: [] }
 const ENV = '<svg width="26" height="20" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="2"><rect x="1.5" y="1.5" width="23" height="17" rx="2"/><path d="M2 3l11 8 11-8"/></svg>'
 const SPK = on => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>${on ? '<path d="M16.5 8.5a5 5 0 010 7M19 6a9 9 0 010 12"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`
 $('mail').innerHTML = STOPS.map(() => ENV).join(''); $('mute').innerHTML = SPK(true)
 
-let R, scene, cam, sun, rt, post, world, bus, body, wheels = {}, boxes = [], env, fx, cargo, way, packs = [], strewn, ratio = 1
+let R, scene, cam, sun, rt, post, world, bus, body, wheels = {}, boxes = [], env, fx, cargo, way, rival, zoo, sky, beam, lamps = [], packs = [], strewn, ratio = 1
 async function load() {
-  const names = ['dirt_d.jpg', 'dirt_n.jpg', 'turf.jpg', 'turf_n.jpg', 'bark_d.jpg', 'bark_n.jpg', 'rock_d.jpg', 'rock_n.jpg', 'log_d.jpg', 'log_n.jpg', 'obs_d.jpg', 'obs_n.jpg', 'bus_c.jpg', 'bus_m.jpg', 'light.webp', 'env.png', 'clump.webp', 'frond.webp'], X = {}
+  const names = ['dirt_d.jpg', 'dirt_n.jpg', 'turf.jpg', 'turf_n.jpg', 'bark_d.jpg', 'bark_n.jpg', 'rock_d.jpg', 'rock_n.jpg', 'log_d.jpg', 'log_n.jpg', 'obs_d.jpg', 'obs_n.jpg', 'bus_c.jpg', 'bus_m.jpg', 'light.webp', 'env.png', 'fox.jpg', 'clump.webp', 'frond.webp'], X = {}
   let n = 0; const tick = () => $('load').textContent = `숲을 준비하고 있습니다 ${Math.round(++n / (names.length + 1) * 100)}%`
   const tl = new T.TextureLoader()
-  const [M] = await Promise.all([fetch('models.json?v=d8563c69').then(r => { if (!r.ok) throw Error('models'); return r.json() }).then(m => (tick(), m)),
-    ...names.map(async f => { const t = await tl.loadAsync('tex/' + f + '?v=d8563c69'), k = f.split('.')[0]; if (!/_n$|_m$|light|env/.test(k)) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = /dirt|turf|bus/.test(k) ? 8 : 4; if (/light|env/.test(k)) { t.generateMipmaps = false; t.minFilter = T.LinearFilter } X[k] = t; tick() })])
+  const [M] = await Promise.all([fetch('models.json?v=7e6320b4').then(r => { if (!r.ok) throw Error('models'); return r.json() }).then(m => (tick(), m)),
+    ...names.map(async f => { const t = await tl.loadAsync('tex/' + f + '?v=7e6320b4'), k = f.split('.')[0]; if (!/_n$|_m$|light|env/.test(k)) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = /dirt|turf|bus/.test(k) ? 8 : 4; if (/light|env/.test(k)) { t.generateMipmaps = false; t.minFilter = T.LinearFilter } X[k] = t; tick() })])
   return [M, X]
 }
 function part(o) { const e = o.mat.e, m = new T.MeshStandardMaterial({ metalness: o.mat.m, roughness: o.mat.r, envMapIntensity: 1.5 }); m.color.setRGB(...o.mat.c); if (e) m.emissive.setRGB(...e).multiplyScalar(1.6); const q = new T.Mesh(geo(o), lit(m, { kind: 'bus', root: 'bus', key: 'part' })); q.receiveShadow = true; q.castShadow = true; return q }
@@ -29,45 +32,45 @@ function setup([M, X]) {
   scene = new T.Scene(); cam = new T.PerspectiveCamera(42, 1, 0.3, 220)
   // The forest's own shadows are baked, so the live shadow only ever has to follow the bus.
   sun = new T.DirectionalLight('#ffd9a0', 10.5); sun.castShadow = true; const big = Math.min(screen.width, screen.height) > 700; sun.shadow.mapSize.setScalar(1024)
-  Object.assign(sun.shadow.camera, { left: -4.2, right: 4.2, top: 4.2, bottom: -4.2, near: 1, far: 40 }); sun.shadow.normalBias = 0.02; sun.shadow.bias = -0.0006; sun.shadow.radius = 2.5; scene.add(sun, sun.target, new T.HemisphereLight('#c3d2cf', '#4a4422', 0.95))
-  // Reflections come from a real forest photograph.
-  const es = new T.Scene(); es.add(new T.Mesh(new T.SphereGeometry(10, 32, 20), new T.ShaderMaterial({ side: T.BackSide, uniforms: { ...U, m: { value: X.env } }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform sampler2D m;uniform vec3 uSun;varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=texture2D(m,vec2(atan(n.z,n.x)/6.28318+.5,asin(clamp(n.y,-1.,1.))/3.14159+.5)).rgb;c=c*c*8.;c=c*vec3(1.1,1.,.82)+vec3(5.,3.7,2.)*pow(max(dot(n,uSun),0.),40.);gl_FragColor=vec4(c,1.);}' })))
-  const pm = new T.PMREMGenerator(R); scene.environment = pm.fromScene(es).texture; scene.environmentIntensity = 0.62
+  Object.assign(sun.shadow.camera, { left: -4.2, right: 4.2, top: 4.2, bottom: -4.2, near: 1, far: 40 }); sun.shadow.normalBias = 0.02; sun.shadow.bias = -0.0006; sun.shadow.radius = 2.5; const hemi = new T.HemisphereLight(); scene.add(sun, sun.target, hemi)
   world = build(scene, M, X, STOPS, big)
   bus = new T.Group(); body = new T.Group(); bus.add(body); scene.add(bus)
   const paint = lit(new T.MeshStandardMaterial({ map: X.bus_c, roughnessMap: X.bus_m, metalnessMap: X.bus_m, roughness: 1, metalness: 1, envMapIntensity: 2.2 }), { kind: 'bus', root: 'bus', key: 'paint' })
   const solid = k => { const m = new T.Mesh(geo(M[k]), paint); m.castShadow = m.receiveShadow = true; return m }
   body.add(solid('bus')); cargo = new T.Group(); cargo.position.set(0, 2.09, 0.25); for (let i = 0; i < 5; i++) { const o = M['pc' + i], m = solid('pc' + i); m.position.set(o.at[0], o.at[1] - 2.09, o.at[2] - 0.25); m.userData.h = o.half; cargo.add(m); packs.push(m) } body.add(cargo)
   strewn = lit(new T.MeshStandardMaterial({ map: X.bus_c, roughnessMap: X.bus_m, metalnessMap: X.bus_m, roughness: 1, metalness: 1, envMapIntensity: 1.6 }), { kind: 'bus', key: 'strewn' })
-  for (const [k, c, e] of [['headlight', '#fff3d2', [1.3, 1.08, 0.7]], ['taillight', '#b8140d', [0.95, 0.05, 0.02]], ['indicator', '#e07d18', [0.42, 0.16, 0.01]]]) { const m = new T.MeshStandardMaterial({ color: c, roughness: 0.15, envMapIntensity: 1.6 }); m.emissive.setRGB(...e); body.add(new T.Mesh(geo(M[k]), lit(m, { kind: 'bus', root: 'bus', key: 'lamp' }))) }
+  for (const [k, c, e] of [['headlight', '#fff3d2', [1.3, 1.08, 0.7]], ['taillight', '#b8140d', [0.95, 0.05, 0.02]], ['indicator', '#e07d18', [0.42, 0.16, 0.01]]]) { const m = new T.MeshStandardMaterial({ color: c, roughness: 0.15, envMapIntensity: 1.6 }); m.userData.e = e; lamps.push(m); body.add(new T.Mesh(geo(M[k]), lit(m, { kind: 'bus', root: 'bus', key: 'lamp' }))) }
   for (const [n, x, z] of [['wheel_fr', 0.8, -1.13], ['wheel_rr', 0.8, 1.13], ['wheel_fl', -0.8, -1.13], ['wheel_rl', -0.8, 1.13]]) { const w = wheels[n] = new T.Group(); w.position.set(x, 0.36, z); w.rotation.order = 'YXZ'; const m = solid('wheel'); if (x < 0) m.rotation.y = Math.PI; w.add(m); bus.add(w) }
   for (const s of STOPS) { const g = new T.Group(); let flag; for (const k of ['mb_post', 'mb_box', 'mb_door', 'mb_flag']) { const m = part(M[k]); if (k === 'mb_flag') { flag = new T.Group(); flag.position.set(...M[k].pivot); flag.rotation.z = -1.5; flag.add(m); g.add(flag) } else g.add(m) }
     const z = -s, x = roadX(z) + 3.2 / Math.cos(roadA(z)); g.position.set(x, height(x, z), z); g.rotation.y = -roadA(z); g.scale.setScalar(1.25); scene.add(g); boxes.push({ g, flag }) }
-  fx = effects(scene, X); way = course(scene, M, X, fx, sound, STOPS)
+  fx = effects(scene, X); way = course(scene, M, X, fx, sound, STOPS, world.kit); rival = ghost(scene, M); zoo = animals(scene, M, X, way, STOPS, sound)
   // A lantern stands on every post box, so it shows through the mist.
   const wood = lit(new T.MeshStandardMaterial({ map: X.obs_d, normalMap: X.obs_n, roughness: 0.8, vertexColors: true }), { kind: 'bus', key: 'loose' }), glow = new T.MeshBasicMaterial({ color: new T.Color(4.2, 2.2, 0.7) })
   for (const b of boxes) { b.g.updateMatrixWorld(true); const top = new T.Box3().setFromObject(b.g.children[1]).max.y, m = new T.Mesh(geo(M.lantern), wood), w = new T.Mesh(new T.SphereGeometry(0.045, 10, 8), glow); m.castShadow = true; m.position.y = (top - b.g.position.y) / 1.25 - 0.01; w.position.y = m.position.y + 0.17; b.g.add(m, w) }
   env = new T.Mesh(new T.BoxGeometry(0.46, 0.02, 0.3), lit(new T.MeshStandardMaterial({ color: '#fff4da', emissive: '#6b5a38', roughness: 0.6 }), { kind: 'bus', root: 'bus', key: 'part' })); env.visible = false; scene.add(env)
   rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter })
-  post = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, uniforms: { bo: { value: 0 }, t: { value: rt.texture }, px: { value: new T.Vector2() }, asp: { value: 1 } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: `uniform sampler2D t;uniform vec2 px;uniform float bo;varying vec2 v;
+  post = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, uniforms: { gr: { value: new T.Vector3(1, 1, 1) }, bo: { value: 0 }, t: { value: rt.texture }, px: { value: new T.Vector2() }, asp: { value: 1 } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: `uniform sampler2D t;uniform vec2 px;uniform float bo;uniform vec3 gr;varying vec2 v;
     vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
     void main(){float r=smoothstep(.60,1.,v.y)*1.+smoothstep(.13,0.,v.y)*.8;vec3 c=textureLod(t,v,0.).rgb;
       vec2 rad=(v-vec2(.5,.46))*bo*smoothstep(.18,.62,length(v-vec2(.5,.46)));if(r+dot(rad,rad)*400.>.02){float R=r*.0085;vec3 s=c;for(int i=1;i<14;i++){float f=float(i),a=f*2.39996;s+=min(textureLod(t,v+vec2(cos(a)*px.y/px.x,sin(a))*sqrt(f/14.)*R-rad*f/14.*.16,0.).rgb,vec3(4.));}c=s/14.;}
       vec3 b=textureLod(t,v,4.).rgb*.35+textureLod(t,v,5.5).rgb*.4+textureLod(t,v,7.).rgb*.25;c+=max(b-.42,0.)*.38;c=mix(c,b,.03);
-      c=aces(c*.92);c=pow(c,vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.6);c*=vec3(1.02,1.,.95);vec2 q=v-.5;c*=1.-dot(q,q)*.62;
+      c=aces(c*.92);c=pow(c,vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.6);c*=gr;vec2 q=v-.5;c*=1.-dot(q,q)*.62;
       c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.5)-.5)/160.;gl_FragColor=vec4(c,1.);}` })); post.frustumCulled = false
+  // Light hanging in the mist in front of the headlights
+  { const g = new T.CylinderGeometry(0.16, 2.3, 11, 20, 1, true); g.translate(0, -5.5, 0); g.rotateX(Math.PI / 2 - 0.05); beam = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec3 n,e;varying float t;void main(){t=uv.y;vec4 w=modelMatrix*vec4(position,1.);n=mat3(modelMatrix)*normal;e=cameraPosition-w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: 'uniform float k;varying vec3 n,e;varying float t;void main(){float r=abs(dot(normalize(n),normalize(e)));gl_FragColor=vec4(vec3(1.,.84,.56)*k*r*r*t*t,1.);}' })); beam.position.set(0, 0.86, -1.95); beam.renderOrder = 9; body.add(beam) }
+  sky = moods({ R, scene, sun, hemi, X, post, lamps })
   addEventListener('resize', size); size(); reset()
 }
 let tall = false
 function size() { const w = innerWidth, h = innerHeight; tall = h > w; const p = Math.min(devicePixelRatio, 2) * ratio; R.setPixelRatio(p); R.setSize(w, h, false); rt.setSize(Math.round(w * p), Math.round(h * p)); post.material.uniforms.px.value.set(w, h); cam.aspect = w / h; lens() }
 function lens() { cam.fov = (tall ? 56 : 42) + (calm ? 0 : 10 * S.kick); cam.updateProjectionMatrix(); PX.value = rt.height / 2 / Math.tan(cam.fov * Math.PI / 360) }
-function reset() { Object.assign(S, { x: roadX(0), z: 0, a: roadA(0), v: 0, st: 0, stop: 0, fly: 0, va: roadA(0), h: null, vY: 0, P: 0, vP: 0, R: 0, vR: 0, charge: 1, burst: false, brake: false, kick: 0, drip: 0, wet: 0, kx: 0, kz: 0, time: 0, said: '', look: 0, flag: null, note: 0, lose: 0, say: null, packs: 5, leapT: 0, leapt: -1, j0: null, jump: 0, far: 0, dry: true, pop: 0 }); packs.forEach(m => m.visible = true); packed(); $('pop').className = $('pk').className = ''; $('note').className = ''; env.visible = false; fx.clear(); way.reset(); $('say').className = ''; S.camA = S.a; for (const b of boxes) b.flag.rotation.z = -1.5; mail() }
+function reset() { Object.assign(S, { x: roadX(0), z: 0, a: roadA(0), v: 0, st: 0, stop: 0, fly: 0, va: roadA(0), h: null, vY: 0, P: 0, vP: 0, R: 0, vR: 0, charge: 1, burst: false, brake: false, kick: 0, drip: 0, wet: 0, kx: 0, kz: 0, time: 0, said: '', look: 0, flag: null, note: 0, lose: 0, say: null, packs: 5, leapT: 0, leapt: -1, j0: null, jump: 0, far: 0, dry: true, pop: 0 }); packs.forEach(m => m.visible = true); packed(); $('pop').className = $('pk').className = ''; $('note').className = ''; env.visible = false; fx.clear(); way.reset(); S.splits = []; S.seen = []; rival.load(COURSE.day); rival.reset(); zoo.reset(); S.fox = 0; S.foxy = ''; today_(); count(); $('say').className = ''; S.camA = S.a; for (const b of boxes) b.flag.rotation.z = -1.5; mail() }
 const mail = () => [...$('mail').children].forEach((e, i) => e.classList.toggle('on', i < S.stop))
 
 const BOX = '<svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 6l10-4 10 4v10l-10 4-10-4zM2 6l10 4 10-4M12 10v10"/></svg>'
 function packed() { $('pk').innerHTML = `${BOX}<b>${S.packs}</b>`; $('pk').setAttribute('aria-label', `남은 소포 ${S.packs}개`) }
-function pop(t, n = 1, bad) { const e = $('pop'); e.textContent = t; e.className = ''; void e.offsetWidth; e.className = bad ? 'on bad' : 'on'; S.pop = 1.3; if (!bad) sound.nice(n) }
+function pop(t, n = 1, bad) { const e = $('pop'); e.textContent = t; e.className = ''; void e.offsetWidth; e.className = bad ? 'on ' + (bad === true ? 'bad' : bad) : 'on'; S.pop = bad === 'slow' ? 2.2 : 1.3; if (!bad) sound.nice(n) }
 // The top of the pile goes first.
 const ORDER = [4, 3, 1, 0, 2]
 function lose() {
@@ -103,7 +106,7 @@ function drive(dt) {
   S.va += wrapA(S.a - S.va) * (1 - Math.exp(-dt * (coming ? 14 : S.brake ? 3 : S.wet > 0.3 ? 2.6 : S.burst ? 3.6 : off ? 4 : 5.5))); if (S.v < 0.5) S.va = S.a
   S.x += Math.sin(S.va) * S.v * dt; S.z -= Math.cos(S.va) * S.v * dt
   S.x += S.kx * dt; S.z += S.kz * dt; const kd = Math.exp(-dt * 5); S.kx *= kd; S.kz *= kd
-  S.side0 = d; way.step(dt, S, on); if (on) { S.time += dt; tick(); warn(-S.z) }
+  S.side0 = d; way.step(dt, S, on); meet(zoo.step(dt, S, on)); if (on) { S.time += dt; tick(); warn(-S.z) }
   const nd = side(S.x, S.z); if (Math.abs(nd) > 4.2) S.x += (Math.sign(nd) * 4.2 - nd) / Math.cos(ra)
   const f = 1 - Math.exp(-dt * 12); S.lon += ((S.v - v0) / dt - S.lon) * f; S.lat += (clamp(wrapA(S.a - a0) / dt, -2, 2) * S.v - S.lat) * f
   S.kick += ((S.burst ? 1 : 0) - S.kick) * (1 - Math.exp(-dt * (S.burst ? 7 : 2.2)))
@@ -114,7 +117,14 @@ function drive(dt) {
 }
 // A word before the first of each kind, and before every log.
 const SAY = { brook: '개울! 부스터로 뛰어넘기', rock: '바위를 피하세요', log: '통나무! 브레이크로 천천히', wall: '부스터로 뚫고 가세요!' }
-function warn(s) { const [k, m] = way.ahead(s), id = k + Math.round(s + m), far = k === 'wall' || k === 'brook' ? 34 : 24; if (k === 'brook' && S.charge < 1 && !S.burst && S.said !== id) { if (S.said) $('say').className = ''; return } if (m < far && m > 3 && S.said !== id) { S.said = id; if (k !== 'rock' || !S.rock) { if (k === 'rock') S.rock = true; $('hint').hidden = true; $('say').textContent = SAY[k]; $('say').className = 'on' + (k === 'log' ? ' red' : '') } } else if (S.said && m > far + 1 || m <= 3) $('say').className = '' }
+// A fox on the road: waiting for it earns back a lost parcel, or a full booster.
+function meet(w) {
+  if (w === 'warn') { if (S.foxy !== 'on') { S.foxy = 'on'; $('hint').hidden = true; $('say').textContent = '여우가 건너요! 멈춰 주세요'; $('say').className = 'on red' } }
+  else if (S.foxy === 'on') { S.foxy = ''; $('say').className = '' }
+  if (w === 'gift') { S.fox++; S.charge = 1; if (S.packs < 5) { S.packs++; packs[ORDER[5 - S.packs]].visible = true; packed(); pop('여우가 소포를 찾아 줬어요!', 4) } else pop('여우가 고맙대요! +100', 4) }
+  if (w === 'fled') pop('여우가 놀라 달아났어요', 1, 'slow')
+}
+function warn(s) { if (S.foxy === 'on') return; const [k, m] = way.ahead(s), id = k + Math.round(s + m), far = k === 'wall' || k === 'brook' ? 34 : 24; if (k === 'brook' && S.charge < 1 && !S.burst && S.said !== id) { if (S.said) $('say').className = ''; return } if (m < far && m > 3 && S.said !== id) { S.said = id; if (k !== 'rock' || !S.rock) { if (k === 'rock') S.rock = true; $('hint').hidden = true; $('say').textContent = SAY[k]; $('say').className = 'on' + (k === 'log' ? ' red' : '') } } else if (S.said && m > far + 1 || m <= 3) $('say').className = '' }
 let tsec = -1
 function tick() { const n = Math.floor(S.time); if (n !== tsec) { tsec = n; $('time').textContent = `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}` } }
 // Speedometer and the booster's charge
@@ -126,20 +136,34 @@ function dial() { const k = S.v * 3.6, n = Math.round(k); $('needle').setAttribu
 const v1 = new T.Vector3(), v2 = new T.Vector3()
 // Three stamps: arrived, kept the parcels, was quick.
 const FAST = 70, KEEP = 4, clock = t => `${Math.floor(t / 60)}분 ${String(Math.floor(t % 60)).padStart(2, '0')}초`
-const points = () => 300 + S.packs * 100 + way.near * 30 + Math.round(S.jump) * 5 + Math.max(0, Math.round(120 - S.time)) * 10
-function result() {
-  let best = 0, top = 0; const p = points()
-  try { best = +localStorage.getItem('forest-best') || 0; if (!best || S.time < best) localStorage.setItem('forest-best', S.time.toFixed(2)); top = +localStorage.getItem('forest-top') || 0; if (p > top) localStorage.setItem('forest-top', p) } catch {}
+const points = () => 300 + S.packs * 100 + way.near * 30 + S.fox * 100 + Math.round(S.jump) * 5 + Math.max(0, Math.round(120 - S.time)) * 10
+function result(l) {
+  const p = points(), d = mem.get('day', {}), old = d.day === COURSE.day ? d : {}, first = !old.top
+  mem.set('day', { day: COURSE.day, best: Math.min(old.best || 1e9, S.time), top: Math.max(old.top || 0, p) }); rival.save(COURSE.day, S.time, S.splits)
   const st = [['배달', true], ['짐지킴', S.packs >= KEEP], ['신속', S.time <= FAST]]
-  return `<div class="st">${st.map(([t, ok]) => `<i class="${ok ? 'ok' : ''}">${t}</i>`).join('')}</div><div class="pts"><b>${p.toLocaleString()}</b>점${top && p > top ? ' <em>새 기록!</em>' : ''}</div><div class="nums">시간 <b>${clock(S.time)}</b> · 소포 <b>${S.packs}/5</b><br>아슬아슬 <b>${way.near}번</b> · 최장 점프 <b>${Math.round(S.far)}m</b></div><div class="nums dim">${top ? `지난 최고 ${top.toLocaleString()}점 · ${clock(best)}<br>` : ''}짐지킴: 소포 ${KEEP}개 이상 · 신속: ${clock(FAST)} 안에</div>`
+  return `<div class="st">${st.map(([t, ok]) => `<i class="${ok ? 'ok' : ''}">${t}</i>`).join('')}</div><div class="pts"><b>${p.toLocaleString()}</b>점${first ? '' : p > old.top ? ' <em>오늘 새 기록!</em>' : ''}</div><div class="nums">시간 <b>${clock(S.time)}</b> · 소포 <b>${S.packs}/5</b><br>아슬아슬 <b>${way.near}번</b> · 점프 <b>${Math.round(S.far)}m</b> · 여우 <b>${S.fox}번</b></div><div class="nums dim">${first ? '다시 달리면 방금 달린 내 버스가 함께 달려요' : `오늘 최고 ${old.top.toLocaleString()}점 · ${clock(old.best)}`}<br>짐지킴: 소포 ${KEEP}개 이상 · 신속: ${clock(FAST)} 안에</div>`
 }
+// The box of letters
+let back = null
+function book(i = -1) {
+  const have = got(), n = LETTERS.length, l = have.includes(i) ? LETTERS[i] : null
+  $('bk').innerHTML = `<small>편지함 ${have.length}/${n}</small><div class="read">${l ? `<small>${l[0]}</small><p>${l[1]}</p>` : `<p class="dim">${have.length ? '봉투를 누르면 편지가 열려요' : '우체통에 도착하면 편지를 한 통씩 받아요'}</p>`}</div><div class="env">${LETTERS.map((q, j) => have.includes(j) ? `<button data-i="${j}" class="${j === i ? 'sel' : ''}" aria-label="${q[0]}">${ENV}</button>` : `<span aria-hidden="true">${ENV}</span>`).join('')}</div><button class="go" id="shut">닫기</button><small class="by">여우: PixelMannen, tomkranis, @AsoboStudio·@scurest · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, 다듬어 씀</small>`
+  if ($('book').hidden) { back = document.activeElement; $('book').hidden = false }
+  if (i < 0) $('shut').focus({ preventScroll: true }); else $('bk').querySelector('.sel')?.focus({ preventScroll: true })
+}
+function shut() { $('book').hidden = true; count(); back?.focus?.({ preventScroll: true }) }
+$('book').onclick = e => { const b = e.target.closest('button'); if (b?.dataset.i) book(+b.dataset.i); else if (b || e.target === $('book')) shut() }
+$('book').addEventListener('keydown', e => { if (e.key === 'Escape') shut(); e.stopPropagation() })
+const count = () => { for (const b of document.querySelectorAll('.box')) b.innerHTML = `${ENV}편지함 ${got().length}/${LETTERS.length}` }
+const today_ = () => { const [, m, d] = COURSE.day.split('-'); $('day').textContent = `${+m}월 ${+d}일의 길` }
 function give(dt) {
   const f0 = S.fly; S.fly += dt; const b = boxes[S.stop], t = clamp((S.fly - 0.35) / 1.15, 0, 1); env.visible = S.fly > 0.35 && t < 1
   v1.set(0.1, 2.55, 0.2).applyMatrix4(bus.matrixWorld); v2.set(-0.32, 1.2, 0).applyMatrix4(b.g.matrixWorld); env.position.lerpVectors(v1, v2, t); env.position.y += Math.sin(t * Math.PI) * 1.3; env.rotation.set(t * 5, t * 7, 0.4)
   if (f0 < 1.5 && S.fly >= 1.5) { sound.chime(); S.flag = { b, t: 0 } }
   // On the way, the letter opens above the road and the bus is off again at once from where it stands.
-  if (S.fly >= 1.6 && S.stop < STOPS.length - 1) { S.stop++; mail(); env.visible = false; S.mode = 'drive'; S.note = 7.5; $('nt').textContent = `${S.stop}번째 편지를 전했습니다`; $('np').textContent = LETTERS[S.stop - 1]; $('note').className = 'on'; return }
-  if (S.fly > 2.2) { S.stop++; mail(); S.mode = 'letter'; const last = S.stop === STOPS.length; $('ln').textContent = last ? '마지막 편지를 전했습니다' : `${S.stop}번째 편지를 전했습니다`; $('lt').textContent = LETTERS[S.stop - 1]; $('next').textContent = last ? '처음부터 다시 달리기' : '계속 달리기'; $('res').innerHTML = last ? result() : ''; $('say').className = ''; $('letter').hidden = false; $('hud').hidden = $('ctl').hidden = true; S.brake = false; $('brake').classList.remove('on'); $('next').focus({ preventScroll: true }) }
+  if (S.fly >= 1.6 && !S.splits[S.stop]) S.splits[S.stop] = +S.time.toFixed(2)
+  if (S.fly >= 1.6 && S.stop < STOPS.length - 1) { const gap = rival.split(S.stop, S.time), l = letter(S.seen); S.seen.push(l.i); S.stop++; mail(); env.visible = false; S.mode = 'drive'; S.note = 7.5; $('nt').innerHTML = `${l.from}${l.fresh ? ' <em>새 편지</em>' : ''}`; $('np').textContent = l.text; if (gap !== null) pop(Math.abs(gap) < 0.1 ? '최고 기록과 나란히!' : `최고 기록보다 ${Math.abs(gap).toFixed(1)}초 ${gap > 0 ? '빨라요' : '늦어요'}`, 2, gap < 0 ? 'slow' : false); $('note').className = 'on'; return }
+  if (S.fly > 2.2) { S.stop++; mail(); S.mode = 'letter'; const l = letter(S.seen); S.seen.push(l.i); $('ln').innerHTML = `${l.from}${l.fresh ? ' <em>새 편지</em>' : ''}`; $('lt').textContent = l.text; $('next').textContent = '처음부터 다시 달리기'; $('res').innerHTML = result(); count(); $('say').className = ''; $('letter').hidden = false; $('hud').hidden = $('ctl').hidden = true; S.brake = false; $('brake').classList.remove('on'); $('next').focus({ preventScroll: true }) }
 }
 const CF = [1.13, 1.13, -1.13, -1.13], CR = [-0.8, 0.8, -0.8, 0.8], WN = ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'], rnd = (a, b) => a + Math.random() * (b - a)
 // Four springs hold the body up. Each pushes by how far its own wheel is squeezed, and none can pull the bus down,
@@ -207,6 +231,7 @@ function pose(dt) {
   const ty = y + Y; v1.set(cx, Math.max(ty, height(cx, cz) + 1.2), cz); if (S.t < 0.1 || cam.position.distanceTo(v1) > 14) cam.position.copy(v1); else { cam.position.x = v1.x; cam.position.z = v1.z; cam.position.y += (v1.y - cam.position.y) * (1 - Math.exp(-dt * 4)) }
   const f = tall ? 5 : 4.2; S.shake *= Math.exp(-dt * 5); const sh = calm ? 0 : S.shake * 0.10 + S.kick * 0.012
   cam.position.x += Math.sin(S.t * 61) * sh; cam.position.y += Math.sin(S.t * 73 + 1) * sh; cam.lookAt(S.x + Math.sin(A) * f, y + (tall ? 0.9 : 1.15), S.z - Math.cos(A) * f)
+  { const m = MOOD[sky.now], q = Math.sin(S.a) , w = -Math.cos(S.a), b = boxes[Math.min(S.stop, boxes.length - 1)]; U.uHead.value.set(S.x + q * 2, S.Y + 0.95, S.z + w * 2, m.head); U.uHeadD.value.set(q, -0.09 + S.P * 0.8, w).normalize(); beam.material.uniforms.k.value = m.head * 0.0042; beam.visible = m.head > 0; v2.set(0, 1.75, 0).applyMatrix4(b.g.matrixWorld); U.uLamp.value.set(v2.x, v2.y, v2.z, m.lamp) }
   post.material.uniforms.bo.value = calm ? 0 : S.kick; if (Math.abs(S.kick - S.lk) > 0.004) { S.lk = S.kick; lens() }
   U.uBus.value = avg; sun.target.position.set(S.x - SUN.x * 1.2, y + 0.6, S.z - SUN.z * 1.2); sun.position.copy(sun.target.position).addScaledVector(SUN, 20)
 }
@@ -218,7 +243,7 @@ function step(dt) { S.t += dt; U.uT.value = S.t; if (S.mode === 'give') give(dt)
   if (S.pkT > 0 && (S.pkT -= dt) <= 0) $('pk').className = ''
   if (S.pop > 0 && (S.pop -= dt) <= 0) $('pop').className = ''
   if (S.note > 0 && (S.note -= dt) <= 0) $('note').className = ''
-  if (S.mode !== 'load') drive(dt); pose(dt) }
+  if (S.mode !== 'load') drive(dt); pose(dt); rival.step(S, dt, S.mode === 'drive') }
 let last = 0, slow = 0, cnt = 0, before = 0, tuned = false
 function frame(t) {
   requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; if (document.hidden) return
@@ -229,23 +254,31 @@ function frame(t) {
     else if (ms > 0.0235 && ratio > 0.5) { before = ms; ratio *= 0.8; size() } else before = 0
     slow = cnt = 0 } }
 }
-function go() { sound.start(); S.mode = 'drive'; $('title').hidden = $('letter').hidden = true; $('hud').hidden = $('side').hidden = $('ctl').hidden = false; if (!S.stop) { $('hint').hidden = false; $('hint').style.opacity = 1; setTimeout(() => $('hint').style.opacity = 0, 5000) } }
+function go() { document.activeElement?.blur(); sound.start(); S.mode = 'drive'; $('title').hidden = $('letter').hidden = true; $('hud').hidden = $('side').hidden = $('ctl').hidden = false; if (!S.stop) { $('hint').hidden = false; $('hint').style.opacity = 1; setTimeout(() => $('hint').style.opacity = 0, 5000) } }
 $('start').onclick = go
+async function when(k) { await sky.set(k); way.relay(); sound.night = k === 'night'; for (const b of document.querySelectorAll('.when button')) b.setAttribute('aria-pressed', b.dataset.k === k) }
+for (const e of document.querySelectorAll('.when')) { e.innerHTML = Object.entries(MOOD).map(([k, m]) => `<button data-k="${k}">${m.name}</button>`).join(''); e.onclick = v => { const b = v.target.closest('button'); if (b) when(b.dataset.k).catch(console.error) } }
+for (const b of document.querySelectorAll('.box')) b.onclick = () => book()
 $('next').onclick = () => { if (S.stop === STOPS.length) reset(); go() }
 $('mute').onclick = () => { const on = sound.toggle(); $('mute').innerHTML = SPK(on); $('mute').setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기') }
-const keys = { ArrowLeft: -1, a: -1, A: -1, 'ㅁ': -1, ArrowRight: 1, d: 1, D: 1, 'ㅇ': 1 }, held = new Set(), upd = () => S.key = [...held].reduce((s, k) => s + keys[k], 0)
+// Keys go by their place on the keyboard, so Korean and English input work alike.
+const keys = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }, held = new Set(), upd = () => S.key = [...held].reduce((s, k) => s + keys[k], 0)
 const pedal = on => { S.brake = on && S.mode === 'drive'; $('brake').classList.toggle('on', S.brake); if (S.brake) S.burst = false }
 for (const [n, f] of [['pointerdown', 1], ['pointerup', 0], ['pointercancel', 0], ['lostpointercapture', 0]]) $('brake').addEventListener(n, e => { pedal(!!f); if (f) try { $('brake').setPointerCapture(e.pointerId) } catch {} })
 $('boost').addEventListener('pointerdown', boost); for (const b of ['brake', 'boost']) $(b).addEventListener('contextmenu', e => e.preventDefault())
-const UP = [' ', 'Shift', 'ArrowUp', 'w', 'W', 'ㅈ'], DOWN = ['ArrowDown', 's', 'S', 'ㄴ']
-addEventListener('keydown', e => { if (S.mode !== 'drive') return; if (UP.includes(e.key)) { e.preventDefault(); if (!e.repeat) boost() } else if (DOWN.includes(e.key)) { e.preventDefault(); pedal(true) } }); addEventListener('keyup', e => { if (DOWN.includes(e.key)) pedal(false) }); addEventListener('blur', () => pedal(false))
-addEventListener('keydown', e => { if (keys[e.key]) { held.add(e.key); upd(); e.preventDefault() } }); addEventListener('keyup', e => { held.delete(e.key); upd() }); addEventListener('blur', () => { held.clear(); S.touch.clear(); upd() })
+const UP = ['Space', 'ArrowUp', 'KeyW'], DOWN = ['ArrowDown', 'KeyS']
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return
+  if (S.mode === 'title' && e.code === 'Enter' && document.activeElement === document.body && !$('start').hidden && $('book').hidden) return go()
+  if (S.mode !== 'drive') return; if (UP.includes(e.code)) { e.preventDefault(); if (!e.repeat) boost() } else if (DOWN.includes(e.code)) { e.preventDefault(); pedal(true) }
+}); addEventListener('keyup', e => { if (DOWN.includes(e.code)) pedal(false); if (e.code === 'Space' && S.mode === 'drive') e.preventDefault() }); addEventListener('blur', () => pedal(false))
+addEventListener('keydown', e => { if (keys[e.code] && !e.ctrlKey && !e.metaKey && !e.altKey) { held.add(e.code); upd(); e.preventDefault() } }); addEventListener('keyup', e => { held.delete(e.code); upd() }); addEventListener('blur', () => { held.clear(); S.touch.clear(); upd() })
 const c = $('c'), press = e => S.touch.set(e.pointerId, e.clientX < innerWidth / 2 ? -1 : 1)
 c.addEventListener('pointerdown', e => { press(e); try { c.setPointerCapture(e.pointerId) } catch {} }); c.addEventListener('pointermove', e => S.touch.has(e.pointerId) && press(e)); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) c.addEventListener(n, e => S.touch.delete(e.pointerId))
 c.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('visibilitychange', () => sound.pause(document.hidden))
 
 try {
-  setup(await load()); S.mode = 'title'; step(0.016); draw(); $('load').hidden = true; $('start').hidden = false
+  setup(await load()); await when(byClock()); S.mode = 'title'; step(0.016); draw(); $('load').hidden = true; $('start').hidden = false
   const h = window.claude?.hot, back = d => { if (d?.z < 0) { Object.assign(S, { x: d.x, z: d.z, a: d.a, stop: d.stop, time: d.time || 0 }); S.camA = S.a; boxes.forEach((b, i) => { if (i < d.stop) b.flag.rotation.z = 0 }); mail() } }
   h?.snapshot?.(() => S.stop < STOPS.length && S.mode !== 'title' ? { x: S.x, z: S.z, a: S.a, stop: S.stop, time: S.time } : {}); h?.ready ? h.ready(back) : back(h?.data)
   requestAnimationFrame(t => { last = t; frame(t) })

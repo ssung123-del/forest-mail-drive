@@ -29,6 +29,8 @@ p{margin:.5em auto;max-width:30ch;text-wrap:balance;word-break:keep-all;text-sha
 #mute{width:48px;height:48px;background:#2b2417b8;display:grid;place-items:center;padding:0}
 #mail{display:grid;gap:7px}#mail svg{display:block;opacity:.42}#mail .on{opacity:1;color:#ffd98a}
 #hint{position:fixed;inset:auto 0 calc(190px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;padding:0 8vw;pointer-events:none;transition:opacity .8s}
+kbd,.pc{display:none}kbd{font:12px/1 "Gowun Dodum",sans-serif;color:#3a2a1a;background:#fdf6e3;border-radius:5px;padding:4px 6px;box-shadow:0 2px 0 #b8a67e}
+@media(hover:hover) and (pointer:fine){kbd{display:inline-block}.pc{display:block;margin:0 auto}.tch{display:none}#hint kbd{font-size:16px;margin-left:5px}#ctl button kbd{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);white-space:nowrap}}
 #hint span{background:#2b2417b8;border-radius:999px;padding:10px 20px}
 #ctl button{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;padding:0;background:#2b2417c4;display:grid;place-content:center;justify-items:center;gap:2px;font-size:14px;line-height:1.2;touch-action:none}
 #ctl svg{display:block}#brake{left:calc(18px + env(safe-area-inset-left))}#boost{right:calc(18px + env(safe-area-inset-right))}
@@ -47,14 +49,22 @@ p{margin:.5em auto;max-width:30ch;text-wrap:balance;word-break:keep-all;text-sha
 @keyframes pop{to{transform:translate(-50%,0) scale(1)}}
 .pts{font-size:17px;margin-bottom:4px}.pts b{font-size:34px;color:#b5231c;font-variant-numeric:tabular-nums}.pts em{font-style:normal;color:#b5231c;font-size:15px}
 @media(min-aspect-ratio:1/1){#dial{left:calc(184px + env(safe-area-inset-left))}}
-#letter{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#1d1c1066}
+.when{display:inline-flex;gap:2px;padding:3px;border-radius:99px;background:#2b2417b8;margin:0 auto 12px}.when button{min-height:44px;padding:4px 18px;background:none;font-size:16px}.when [aria-pressed=true]{background:#ffe2a0;color:#3a2a1a}#title:has(#start[hidden]) .when{visibility:hidden}#title .when{display:flex;width:max-content}
+.foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 10px;margin-top:10px}.foot .when{margin:0;background:#ead9b4}.foot .when button{min-height:40px;padding:2px 13px;font-size:15px;color:#5b4428}.foot .when [aria-pressed=true]{background:#b5231c;color:#fff6e2}
+#day{font-size:15px;color:#ffe2a0;margin-top:2px}
+.box{background:#2b2417b8;padding:8px 20px;font-size:16px;display:inline-flex;align-items:center;gap:9px;margin:12px auto 0}.box svg{width:22px;height:17px}.paper .box{background:none;color:#7a5c3c;margin-top:4px;min-height:44px}#title .box{display:flex}
+.paper em,#note em{font-style:normal;background:#b5231c;color:#fff6e2;border-radius:9px;padding:1px 8px;font-size:12px;margin-left:4px}
+#bk .read{min-height:128px;display:grid;align-content:center}#bk p{margin:4px auto}#bk .dim{color:#7a5c3c;font:16px/1.5 "Gowun Dodum",sans-serif}.env{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;margin:8px 0 16px}.env>*{min-height:44px;display:grid;place-items:center;border-radius:8px;padding:0;background:none}.env button{color:#b5231c}.env span{opacity:.22}.env .sel{background:#f0dfb8}
+body:has(#book:not([hidden])) #letter{visibility:hidden}.paper .by{display:block;font-size:11px;margin-top:10px;color:#8a6c49}.by a{color:inherit}
+#pop.slow{color:#fdf6e3;font-size:20px}
+#letter,#book{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#1d1c1066}
 .paper{width:min(400px,100%);background:#fbf3dc;color:#3a2a1a;border-radius:4px;padding:30px 26px 26px;text-align:center;box-shadow:0 18px 60px #1a0f0699;animation:up .6s cubic-bezier(.2,.8,.3,1);border-top:8px solid #b5231c}
 .src{font-size:13px;margin-top:14px;color:#7a5c3c}.src a{color:inherit}
 .paper p{font:29px/1.35 "Nanum Pen Script",cursive;text-shadow:none;margin:6px auto 22px;max-width:none;word-break:keep-all}.paper small{font-size:15px;color:#7a5c3c}
 @keyframes up{from{transform:translateY(60px) rotate(-3deg);opacity:0}}
 #load{font-size:16px}
-#letter{overflow:auto}
-@media(max-height:500px){#letter{padding:8px}.pts{margin-bottom:0}.pts b{font-size:27px;line-height:1.1}#pop{top:37%}h1{font-size:40px}#title{padding-top:14px;padding-bottom:16px}.paper{padding:12px 22px 14px;width:min(520px,100%)}.paper p{font-size:23px;margin:2px auto 8px}.st{margin-bottom:6px}.st i{width:46px;height:46px;font-size:13px}.nums{font-size:14px;line-height:1.45;margin-bottom:4px}.nums.dim{margin-bottom:9px}.paper .go{padding-top:9px;padding-bottom:9px}
+#letter,#book{overflow:auto}
+@media(max-height:500px){#letter,#book{padding:8px}.env{grid-template-columns:repeat(10,1fr);margin:2px 0 6px}#bk .read{min-height:78px}#title .box{margin-top:6px;min-height:40px;padding:4px 16px}#title .go{padding:8px 30px}#title .when{margin-bottom:6px}#title .when button{min-height:36px}.foot{margin-top:4px}.foot .when button{min-height:34px}#title p{margin:.2em auto}.paper .box{min-height:36px;margin-top:0}.pts{margin-bottom:0}.pts b{font-size:27px;line-height:1.1}#pop{top:37%}h1{font-size:40px}#title{padding-top:14px;padding-bottom:16px}.paper{padding:12px 22px 14px;width:min(520px,100%)}.paper p{font-size:23px;margin:2px auto 8px}.st{margin-bottom:6px}.st i{width:46px;height:46px;font-size:13px}.nums{font-size:14px;line-height:1.45;margin-bottom:4px}.nums.dim{margin-bottom:9px}.paper .go{padding-top:9px;padding-bottom:9px}
 #note{left:calc(16px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));width:236px;transform:translate(0,-10px)}#note.on{transform:none}#note p{font-size:19px}#note.on~#say,#say{top:calc(84px + env(safe-area-inset-top));font-size:16px;padding:6px 14px}
 #ctl button{bottom:calc(20px + env(safe-area-inset-bottom))}#dial{left:calc(110px + env(safe-area-inset-left));bottom:10px;transform:none;scale:.85;transform-origin:0 100%}#hint{bottom:112px}}
 @media(prefers-reduced-motion:reduce){.paper,#pk.hit,#pop.on{animation:none}#pop.on{transform:translate(-50%,0)}}
@@ -62,15 +72,16 @@ p{margin:.5em auto;max-width:30ch;text-wrap:balance;word-break:keep-all;text-sha
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.min.js"}}</script>
 </head><body>
 <canvas id="c" aria-label="숲길을 달리는 우편 버스"></canvas>
-<div id="title"><div><h1>숲길 편지 배달</h1><p>아침 숲을 달려 우체통 세&nbsp;곳에 편지를 전해 주세요.</p></div>
-<div><button class="go" id="start" hidden>출발하기</button><p id="load" role="status">숲을 준비하고 있습니다</p></div></div>
+<div id="title"><div><h1>숲길 편지 배달</h1><p>숲길을 달려 우체통 세&nbsp;곳에 편지를 전해 주세요.</p><p id="day"></p></div>
+<div><div class="when" role="group" aria-label="시간대"></div><button class="go" id="start" hidden>출발하기</button><button class="box"></button><p id="load" role="status">숲을 준비하고 있습니다</p></div></div>
 <div id="hud" hidden><div class="row"><span>시간<b id="time">0:00</b></span><span>우체통<b id="dist">0</b> m</span></div><div id="bar"><i></i></div></div>
 <div id="side" hidden><button id="mute" aria-label="소리 끄기"></button><div id="mail"></div><div id="pk"></div></div>
-<div id="ctl" hidden><button id="brake" aria-label="브레이크, 누르고 있기"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="15" cy="15" r="8"/><path d="M4.5 7a13 13 0 000 16M25.500 7a13 13 0 010 16M15 10.500v5.500M15 19v.6" stroke-linecap="round"/></svg>브레이크</button><button id="boost" class="full" aria-label="부스터"><svg width="30" height="30" viewBox="0 0 30 30" fill="currentColor"><path d="M16.500 2L6 17h7l-1.500 11L23 12h-7.500z"/></svg>부스터</button><div id="dial" role="img" aria-label="속도계"></div></div>
+<div id="ctl" hidden><button id="brake" aria-label="브레이크, 누르고 있기"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="15" cy="15" r="8"/><path d="M4.5 7a13 13 0 000 16M25.500 7a13 13 0 010 16M15 10.500v5.500M15 19v.6" stroke-linecap="round"/></svg>브레이크<kbd>↓</kbd></button><button id="boost" class="full" aria-label="부스터"><svg width="30" height="30" viewBox="0 0 30 30" fill="currentColor"><path d="M16.500 2L6 17h7l-1.500 11L23 12h-7.500z"/></svg>부스터<kbd>스페이스</kbd></button><div id="dial" role="img" aria-label="속도계"></div></div>
 <div id="note" role="status"><small id="nt"></small><p id="np"></p></div>
 <div id="pop" role="status"></div>
 <div id="say" role="status"></div>
-<div id="hint" hidden><span>◀ 왼쪽 누르기</span><span>오른쪽 누르기 ▶</span></div>
-<div id="letter" hidden role="dialog" aria-modal="true" aria-labelledby="lt"><div class="paper"><small id="ln"></small><p id="lt"></p><div id="res"></div><button class="go" id="next"></button><div class="src">숲 재료 <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> · 3D 도구 <a href="https://www.blender.org" target="_blank" rel="noopener">Blender</a>, <a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a></div></div></div>
-<script type="module" src="game.js?v=d8563c69"></script>
+<div id="hint" hidden><span class="tch">◀ 왼쪽 누르기</span><span class="tch">오른쪽 누르기 ▶</span><span class="pc">핸들 <kbd>←</kbd> <kbd>→</kbd></span></div>
+<div id="letter" hidden role="dialog" aria-modal="true" aria-labelledby="lt"><div class="paper"><small id="ln"></small><p id="lt"></p><div id="res"></div><button class="go" id="next"></button><div class="src">숲 재료 <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> · 3D 도구 <a href="https://www.blender.org" target="_blank" rel="noopener">Blender</a>, <a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a></div><div class="foot"><div class="when" role="group" aria-label="시간대"></div><button class="box"></button></div></div></div>
+<div id="book" hidden role="dialog" aria-modal="true" aria-label="편지함"><div class="paper" id="bk"></div></div>
+<script type="module" src="game.js?v=7e6320b4"></script>
 </body></html>

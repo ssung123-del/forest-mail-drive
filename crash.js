@@ -1,28 +1,40 @@
 // What stands or lies in the road: rocks and stumps that stop the bus, logs to creep over, barrels and crates that fly.
 import * as T from 'three'
-import { COURSE } from './course.js?v=d8563c69'
-import { geo, lit, b64, side, roadX, roadA, height, waterAt, clamp } from './world.js?v=d8563c69'
+import { COURSE, roll, today } from './course.js?v=7e6320b4'
+import { geo, lit, b64, side, roadX, roadA, height, waterAt, clamp, SUN } from './world.js?v=7e6320b4'
 const at = (s, d) => { const z = -s; return [roadX(z) + d / Math.cos(roadA(z)), z] }, rnd = (a, b) => a + Math.random() * (b - a)
-const rocks = COURSE.rocks.map(([k, s, d, r]) => { const [x, z] = at(s, d); return { x, z, d, s, r } })
-const logs = COURSE.logs.map(s => { const [x, z] = at(s, 0), a = roadA(z); return { x, z, s, sin: Math.sin(a), cos: Math.cos(a), y: height(x, z) } })
+const rocks = [], logs = [], newLog = s => { const [x, z] = at(s, 0), a = roadA(z); return { x, z, s, sin: Math.sin(a), cos: Math.cos(a), y: height(x, z) } }
 export const SOFT = 5.4, NEAR = 0.32, RB = 0.82, CIRC = [1.05, 0, -1.05]
 const along = (l, x, z) => (x - l.x) * l.sin - (z - l.z) * l.cos
 // The ground as the wheels feel it, logs included.
 export function ground(x, z) { let h = height(x, z); for (const l of logs) if (Math.abs(z - l.z) < 4) { const u = along(l, x, z) / 0.36; if (u > -1 && u < 1) h = Math.max(h, l.y + 0.27 * Math.sqrt(1 - u * u)) } return h }
 const v = new T.Vector3(), up = new T.Vector3(0, 1, 0), q1 = new T.Quaternion(), ax = new T.Vector3()
-export function course(scene, M, X, fx, sound, stops) {
+export function course(scene, M, X, fx, sound, stops, kit) {
   const mt = lit(new T.MeshStandardMaterial({ map: X.obs_d, normalMap: X.obs_n, roughness: 0.8, vertexColors: true, envMapIntensity: 0.7, color: '#fff' }), { kind: 'bus', key: 'loose' })
   const HALF = { barrel: [0.38, 0.455, 0.38], crate_a: [0.475, 0.2, 0.235], crate_b: [0.25, 0.22, 0.55] }, G = {}
   const blob = new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexShader: 'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;void main(){float d=length(u);gl_FragColor=vec4(.02,.014,.008,.62*smoothstep(1.,.25,d));}' })
   const bg = new T.PlaneGeometry(1, 1); bg.rotateX(-Math.PI / 2)
   const loose = COURSE.loose.map(([k, s, d], i) => { const [x, z] = at(s, d), h = HALF[k], big = k === 'barrel' ? 1 : 1.25; if (!G[k]) { G[k] = geo(M[k]); G[k].translate(0, -h[1], 0); G[k].scale(big, big, big) }
     const m = new T.Mesh(G[k], mt), b = new T.Mesh(bg, blob); m.castShadow = m.receiveShadow = true; b.renderOrder = 3; scene.add(m, b)
-    return { k, m, b, x0: x, z0: z, yaw: i * 2.1, h: h.map(e => e * big), r: k === 'barrel' ? 0.42 : 0.5, v: new T.Vector3(), w: new T.Vector3(), hit: 0, wall: s > 470 } })
+    return { k, m, b, x0: x, z0: z, yaw: i * 2.1, h: h.map(e => e * big), r: k === 'barrel' ? 0.42 : 0.5, v: new T.Vector3(), w: new T.Vector3(), hit: 0 } })
   // Everything solid that grows beside the road stops the bus too, though it is not held against the driver.
   const edge = [], RAD = { rock_a: 0.42, rock_b: 0.42, rock_c: 0.42, tree_a: 0.75, tree_b: 1.05, tree_c: 0.5 }
   for (const k in RAD) { const a = b64(M.place[k], Float32Array); for (let i = 0; i < a.length; i += 8) { const d = side(a[i], a[i + 2]), r = RAD[k] * a[i + 4]; if (r > 0.13 && Math.abs(d) - r < 5.2) edge.push({ x: a[i], z: a[i + 2], d, s: -a[i + 2], r, soft: true, cool: 0 }) } }
   for (const s of stops) { const [x, z] = at(s, 3.2); edge.push({ x, z, d: 3.2, s, r: 0.16, soft: true, cool: 0 }) }
-  const solid = [...rocks, ...edge]
+  let solid = edge
+  // The day's obstacles, each with a soft shadow draped over the ground and drawn out away from the sun.
+  const veil = new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexShader: 'varying vec2 u;varying float f;void main(){u=uv*2.-1.;f=exp(-pow(distance(position,cameraPosition)*.0172,2.1));gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;varying float f;void main(){float d=length(u);gl_FragColor=vec4(.02,.014,.008,.66*f*smoothstep(1.,.3,d));}' })
+  const things = [], N = 8, thing = k => { const m = new T.InstancedMesh(kit[k], kit.mat, 1), g = new T.PlaneGeometry(1, 1, N, N), b = new T.Mesh(g, veil); m.receiveShadow = true; b.renderOrder = 2; b.frustumCulled = false; scene.add(m, b); const o = { k, m, b, s: 0 }; things.push(o); return o }
+  for (const [k, n] of [['boulder', 6], ['stump_a', 4], ['stump_b', 3], ['logw', 3]]) for (let i = 0; i < n; i++) thing(k)
+  const M4 = new T.Matrix4()
+  const drape = (b, x, z, a, w, l) => { const p = b.geometry.attributes.position, c = Math.cos(a), s = Math.sin(a); for (let j = 0, i = 0; j <= N; j++) for (let e = 0; e <= N; e++, i++) { const q = (e / N - 0.5) * w, r = (j / N - 0.5) * l, X = x + c * q + s * r, Z = z - s * q + c * r; p.setXYZ(i, X, height(X, Z) + 0.035, Z) } p.needsUpdate = true }
+  const place = (o, s, x, z, y, a) => { o.s = s; q1.setFromAxisAngle(up, a); M4.makeRotationFromQuaternion(q1).setPosition(x, y, z); o.m.setMatrixAt(0, M4); o.m.instanceMatrix.needsUpdate = true; o.m.computeBoundingSphere() }
+  function lay_out() {
+    rocks.length = logs.length = 0; const pool = [...things], take = k => pool.splice(pool.findIndex(o => o.k === k), 1)[0], sun = Math.atan2(-SUN.x, -SUN.z), len = Math.hypot(SUN.x, SUN.z) / SUN.y
+    for (const [k, s, d, r] of COURSE.rocks) { const [x, z] = at(s, d), o = take(k), e = Math.min(0.75, 0.32 * len); rocks.push({ x, z, d, s, r }); place(o, s, x, z, height(x, z) - 0.05, -roadA(z) + s * 1.7); drape(o.b, x + Math.sin(sun) * e, z + Math.cos(sun) * e, sun, r * 3, r * 3 + e * 1.6) }
+    for (const s of COURSE.logs) { const l = newLog(s), o = take('logw'), e = Math.min(0.4, 0.16 * len); logs.push(l); place(o, s, l.x, l.z, l.y - 0.02, -roadA(l.z)); drape(o.b, l.x + Math.sin(sun) * e, l.z + Math.cos(sun) * e, -roadA(l.z), 5.6, 1.15 + e) }
+    solid = [...rocks, ...edge]; COURSE.loose.forEach(([, s, d], i) => { [loose[i].x0, loose[i].z0] = at(s, d) })
+  }
   const R3 = new T.Matrix4()
   // How far the body reaches down from its centre, turned as it is.
   const reach = o => { R3.makeRotationFromQuaternion(o.m.quaternion); const e = R3.elements, [a, b, c] = o.h; if (o.k === 'barrel') { const t = Math.abs(e[5]); return t * b + Math.sqrt(Math.max(0, 1 - t * t)) * a } return Math.abs(e[1]) * a + Math.abs(e[5]) * b + Math.abs(e[9]) * c }
@@ -32,17 +44,19 @@ export function course(scene, M, X, fx, sound, stops) {
     q1.setFromUnitVectors(ax.normalize(), v); q1.slerp(new T.Quaternion(), 1 - Math.min(1, dt * 7)); o.m.quaternion.premultiply(q1) }
   const lay = o => { o.b.position.set(o.m.position.x, height(o.m.position.x, o.m.position.z) + 0.03, o.m.position.z); const f = 1.9 / (1 + Math.max(0, o.m.position.y - o.b.position.y - 0.5)); o.b.scale.set(f, 1, f) }
   const C = {
-    loose,
+    loose, edge, relay: lay_out, blot() { const b = new T.Mesh(bg, blob); b.renderOrder = 3; return b },
     hits: 0, clean: 0, near: 0, combo: 0,
-    reset() { this.hits = this.clean = this.near = this.combo = 0; for (const o of loose.splice(COURSE.loose.length)) scene.remove(o.m, o.b)
+    reset() { if (roll(today()) || !rocks.length) lay_out()
+      this.hits = this.clean = this.near = this.combo = 0; for (const o of loose.splice(COURSE.loose.length)) scene.remove(o.m, o.b)
       for (const o of edge) o.cool = 0; for (const o of rocks) o.cool = 0, o.done = o.hit = false, o.gap = 9; for (const l of logs) l.done = false
       for (const o of loose) { o.m.position.set(o.x0, 0, o.z0); o.m.quaternion.setFromAxisAngle(up, o.yaw); o.m.position.y = height(o.x0, o.z0) + reach(o); o.v.set(0, 0, 0); o.w.set(0, 0, 0); o.live = false; o.cool = 0; o.m.updateMatrixWorld(); lay(o) } },
     // A parcel leaves the roof and becomes one more thing lying about.
     drop(g, mat, p, q, h, vel) { const m = new T.Mesh(g, mat), b = new T.Mesh(bg, blob); m.castShadow = m.receiveShadow = true; b.renderOrder = 3; m.position.copy(p); m.quaternion.copy(q); scene.add(m, b); loose.push({ k: 'box', m, b, h, r: Math.min(0.42, Math.hypot(...h) * 0.75), v: vel, w: new T.Vector3(rnd(-6, 6), rnd(-3, 3), rnd(-6, 6)), hit: 0, live: true, cool: 0, free: 0.8 }) },
     // Distance to whatever comes next, for warnings.
-    ahead(s) { let m = 1e9, k = ''; for (const l of logs) if (l.s > s && l.s - s < m) m = l.s - s, k = 'log'; for (const o of rocks) if (o.s > s && o.s - s < m) m = o.s - s, k = 'rock'; if (476 > s && 476 - s < m) m = 476 - s, k = 'wall'; for (const b of COURSE.streams || [78, 236, 428]) if (b - 6 > s && b - 6 - s < m) m = b - 6 - s, k = 'brook'; return [k, m] },
+    ahead(s) { let m = 1e9, k = ''; for (const l of logs) if (l.s > s && l.s - s < m) m = l.s - s, k = 'log'; for (const o of rocks) if (o.s > s && o.s - s < m) m = o.s - s, k = 'rock'; if (COURSE.wall > s && COURSE.wall - s < m) m = COURSE.wall - s, k = 'wall'; for (const b of COURSE.streams || [78, 236, 428]) if (b - 6 > s && b - 6 - s < m) m = b - 6 - s, k = 'brook'; return [k, m] },
     step(dt, S, on) {
       const f = [Math.sin(S.a), -Math.cos(S.a)], vx = Math.sin(S.va) * S.v, vz = -Math.cos(S.va) * S.v
+      for (const o of things) o.m.visible = o.b.visible = o.s + S.z > -12 && o.s + S.z < 105
       for (const o of solid) {
         o.cool -= dt; if (Math.abs(o.z - S.z) > 5) continue
         for (const c of CIRC) {
