@@ -1,7 +1,7 @@
 // Foxes that cross the road. Stop for one and it leaves a present; drive on and it bolts, always in time.
 import * as T from 'three'
-import { COURSE } from './course.js?v=7e6320b4'
-import { lit, b64, roadX, roadA, height, clamp, rng, STREAMS } from './world.js?v=7e6320b4'
+import { COURSE } from './course.js?v=62e6bc25'
+import { lit, b64, roadX, roadA, height, clamp, rng, STREAMS } from './world.js?v=62e6bc25'
 const at = (s, d) => { const z = -s; return [roadX(z) + d / Math.cos(roadA(z)), z] }
 export function animals(scene, M, X, way, stops, sound) {
   const D = M.fox, P = b64(D.f, Int16Array), n = D.n, V = b64(D.v, Uint16Array), I = b64(D.i, Uint16Array), Tq = b64(D.t, Uint16Array), sc = 0.0112 * D.s / 32767, CL = { walk: [0, 12, 0.72], run: [12, 9, 0.8], look: [21, 12, 3.4] }

@@ -1,6 +1,6 @@
 // Things that fly, flow and get left behind: dust, splashes, brooks and wheel tracks.
 import * as T from 'three'
-import { U, MIST, ROAD, LM, STREAMS, puddles, inPuddle, roadX, streamZ, level, height } from './world.js?v=7e6320b4'
+import { U, MIST, ROAD, LM, STREAMS, puddles, inPuddle, roadX, streamZ, level, height } from './world.js?v=62e6bc25'
 export const PX = { value: 800 }
 class Pool {
   constructor(scene, n, hard) {
@@ -37,7 +37,7 @@ export function effects(scene, X) {
         float sp=pow(max(dot(N,normalize(uSun+V)),0.),240.)*22.*L.g;
         float foam=smoothstep(.10,.0,dep)*smoothstep(.42,.75,fo)*.55+smoothstep(1.,.2,d*.42)*uWake.z*smoothstep(.25,.7,fo)*.8;
         vec3 c=mix(body,re,F)+vec3(1.,.86,.6)*uTint*sp+vec3(.75,.74,.66)*uAmb*foam*(.4+.8*L.g);float al=clamp(mix(smoothstep(0.,.05,dep)*mix(.42,.80,smoothstep(.05,.36,dep)),1.,F)+sp+foam,0.,1.);
-        vec3 e=vWP-cameraPosition;float q=length(e),f=1.-exp(-pow(q*.0172,2.1));gl_FragColor=vec4(mix(c,mist(e/q),f),al);}` })
+        vec3 e=vWP-cameraPosition;float q=length(e),f=1.-exp(-pow(q*uFogK,2.1));gl_FragColor=vec4(mix(c,mist(e/q),f),al);}` })
   for (const s of STREAMS) {
     const P = [], D = [], I = [], x0 = roadX(-s), M = 14, K = 100
     for (let i = 0; i <= K; i++) for (let j = 0; j <= M; j++) { const u = -40 + i * 0.8, x = x0 + u, z = streamZ(u, s) + (j / M - 0.5) * 9.5, y = level(u, s); P.push(x, y, z); D.push(y - height(x, z)); if (i < K && j < M) { const a = i * (M + 1) + j; I.push(a, a + 1, a + M + 1, a + 1, a + M + 2, a + M + 1) } }

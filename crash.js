@@ -1,7 +1,7 @@
 // What stands or lies in the road: rocks and stumps that stop the bus, logs to creep over, barrels and crates that fly.
 import * as T from 'three'
-import { COURSE, roll, today } from './course.js?v=7e6320b4'
-import { geo, lit, b64, side, roadX, roadA, height, waterAt, clamp, SUN } from './world.js?v=7e6320b4'
+import { COURSE, roll, today } from './course.js?v=62e6bc25'
+import { U, geo, lit, b64, side, roadX, roadA, height, waterAt, clamp, SUN } from './world.js?v=62e6bc25'
 const at = (s, d) => { const z = -s; return [roadX(z) + d / Math.cos(roadA(z)), z] }, rnd = (a, b) => a + Math.random() * (b - a)
 const rocks = [], logs = [], newLog = s => { const [x, z] = at(s, 0), a = roadA(z); return { x, z, s, sin: Math.sin(a), cos: Math.cos(a), y: height(x, z) } }
 export const SOFT = 5.4, NEAR = 0.32, RB = 0.82, CIRC = [1.05, 0, -1.05]
@@ -23,7 +23,7 @@ export function course(scene, M, X, fx, sound, stops, kit) {
   for (const s of stops) { const [x, z] = at(s, 3.2); edge.push({ x, z, d: 3.2, s, r: 0.16, soft: true, cool: 0 }) }
   let solid = edge
   // The day's obstacles, each with a soft shadow draped over the ground and drawn out away from the sun.
-  const veil = new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexShader: 'varying vec2 u;varying float f;void main(){u=uv*2.-1.;f=exp(-pow(distance(position,cameraPosition)*.0172,2.1));gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;varying float f;void main(){float d=length(u);gl_FragColor=vec4(.02,.014,.008,.66*f*smoothstep(1.,.3,d));}' })
+  const veil = new T.ShaderMaterial({ uniforms: { uFogK: U.uFogK }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexShader: 'uniform float uFogK;varying vec2 u;varying float f;void main(){u=uv*2.-1.;f=exp(-pow(distance(position,cameraPosition)*uFogK,2.1));gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;varying float f;void main(){float d=length(u);gl_FragColor=vec4(.02,.014,.008,.66*f*smoothstep(1.,.3,d));}' })
   const things = [], N = 8, thing = k => { const m = new T.InstancedMesh(kit[k], kit.mat, 1), g = new T.PlaneGeometry(1, 1, N, N), b = new T.Mesh(g, veil); m.receiveShadow = true; b.renderOrder = 2; b.frustumCulled = false; scene.add(m, b); const o = { k, m, b, s: 0 }; things.push(o); return o }
   for (const [k, n] of [['boulder', 6], ['stump_a', 4], ['stump_b', 3], ['logw', 3]]) for (let i = 0; i < n; i++) thing(k)
   const M4 = new T.Matrix4()

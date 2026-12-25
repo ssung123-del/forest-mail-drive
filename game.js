@@ -1,29 +1,31 @@
-// Forest mail bus: loading, driving, deliveries, camera and the final picture.
+// Forest mail truck: loading, driving, deliveries, camera and the final picture.
 import * as T from 'three'
-import { build, geo, lit, U, SUN, LEN, roadX, roadA, side, height, waterAt, brook, clamp, ss } from './world.js?v=7e6320b4'
-import { effects, PX } from './fx.js?v=7e6320b4'
-import { course, ground, SOFT } from './crash.js?v=7e6320b4'
-import { sound } from './sound.js?v=7e6320b4'
-import { COURSE } from './course.js?v=7e6320b4'
-import { mem, LETTERS, got, draw as letter, ghost } from './keep.js?v=7e6320b4'
-import { animals } from './animal.js?v=7e6320b4'
-import { moods, MOOD, byClock } from './mood.js?v=7e6320b4'
+import { build, geo, lit, U, SUN, LEN, roadX, roadA, side, height, waterAt, brook, clamp, ss } from './world.js?v=62e6bc25'
+import { effects, PX } from './fx.js?v=62e6bc25'
+import { course, ground, SOFT } from './crash.js?v=62e6bc25'
+import { sound } from './sound.js?v=62e6bc25'
+import { COURSE } from './course.js?v=62e6bc25'
+import { mem, LETTERS, got, draw as letter, ghost } from './keep.js?v=62e6bc25'
+import { animals } from './animal.js?v=62e6bc25'
+import { moods, MOOD, byClock } from './mood.js?v=62e6bc25'
+import { village, END } from './village.js?v=62e6bc25'
+import { truck, WR } from './truck.js?v=62e6bc25'
 const $ = i => document.getElementById(i), calm = matchMedia('(prefers-reduced-motion:reduce)').matches
 const STOPS = [150, 330, 520]
-const S = { mode: 'load', x: 0, z: 0, a: 0, v: 0, st: 0, stop: 0, t: 0, fly: 0, key: 0, touch: new Map(), spin: 0, camA: 0,
+const S = { home: 0, hc: 0, mud: 0.1, wave: 0, park: 0, last: null, res: '', mode: 'load', x: 0, z: 0, a: 0, v: 0, st: 0, stop: 0, t: 0, fly: 0, key: 0, touch: new Map(), spin: 0, camA: 0,
   va: 0, Y: 0, vY: 0, P: 0, vP: 0, R: 0, vR: 0, h: null, wy: [0, 0, 0, 0], air: 0, lat: 0, lon: 0, wet: 0, drip: 0, slope: 0, cy: 0, shake: 0, lx: 0, lvx: 0, lz: 0, lvz: 0, ly: 0, lvy: 0,
   brake: false, burst: false, charge: 1, kick: 0, lk: 0, kx: 0, kz: 0, side0: 0, time: 0, said: '', look: 0, flag: null, note: 0, lose: 0, say: null, packs: 5, leapT: 0, leapt: -1, j0: null, jump: 0, far: 0, dry: true, pop: 0, splits: [], seen: [] }
 const ENV = '<svg width="26" height="20" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="2"><rect x="1.5" y="1.5" width="23" height="17" rx="2"/><path d="M2 3l11 8 11-8"/></svg>'
 const SPK = on => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>${on ? '<path d="M16.5 8.5a5 5 0 010 7M19 6a9 9 0 010 12"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`
 $('mail').innerHTML = STOPS.map(() => ENV).join(''); $('mute').innerHTML = SPK(true)
 
-let R, scene, cam, sun, rt, post, world, bus, body, wheels = {}, boxes = [], env, fx, cargo, way, rival, zoo, sky, beam, lamps = [], packs = [], strewn, ratio = 1
+let R, scene, cam, sun, rt, post, world, bus, body, wheels = {}, boxes = [], env, fx, cargo, way, rival, zoo, sky, beam, town, car, lamps = [], packs = [], strewn, ratio = 1
 async function load() {
-  const names = ['dirt_d.jpg', 'dirt_n.jpg', 'turf.jpg', 'turf_n.jpg', 'bark_d.jpg', 'bark_n.jpg', 'rock_d.jpg', 'rock_n.jpg', 'log_d.jpg', 'log_n.jpg', 'obs_d.jpg', 'obs_n.jpg', 'bus_c.jpg', 'bus_m.jpg', 'light.webp', 'env.png', 'fox.jpg', 'clump.webp', 'frond.webp'], X = {}
+  const names = ['dirt_d.jpg', 'dirt_n.jpg', 'turf.jpg', 'turf_n.jpg', 'bark_d.jpg', 'bark_n.jpg', 'rock_d.jpg', 'rock_n.jpg', 'log_d.jpg', 'log_n.jpg', 'obs_d.jpg', 'obs_n.jpg', 'bus_c.jpg', 'bus_m.jpg', 'cob_d.jpg', 'cob_n.jpg', 'light.webp', 'env.png', 'fox.jpg', 'clump.webp', 'frond.webp'], X = {}
   let n = 0; const tick = () => $('load').textContent = `숲을 준비하고 있습니다 ${Math.round(++n / (names.length + 1) * 100)}%`
   const tl = new T.TextureLoader()
-  const [M] = await Promise.all([fetch('models.json?v=7e6320b4').then(r => { if (!r.ok) throw Error('models'); return r.json() }).then(m => (tick(), m)),
-    ...names.map(async f => { const t = await tl.loadAsync('tex/' + f + '?v=7e6320b4'), k = f.split('.')[0]; if (!/_n$|_m$|light|env/.test(k)) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = /dirt|turf|bus/.test(k) ? 8 : 4; if (/light|env/.test(k)) { t.generateMipmaps = false; t.minFilter = T.LinearFilter } X[k] = t; tick() })])
+  const [M] = await Promise.all([fetch('models.json?v=62e6bc25').then(r => { if (!r.ok) throw Error('models'); return r.json() }).then(m => (tick(), m)),
+    ...names.map(async f => { const t = await tl.loadAsync('tex/' + f + '?v=62e6bc25'), k = f.split('.')[0]; if (!/_n$|_m$|light|env/.test(k)) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = /dirt|turf|bus|cob/.test(k) ? 8 : 4; if (/light|env/.test(k)) { t.generateMipmaps = false; t.minFilter = T.LinearFilter } X[k] = t; tick() })])
   return [M, X]
 }
 function part(o) { const e = o.mat.e, m = new T.MeshStandardMaterial({ metalness: o.mat.m, roughness: o.mat.r, envMapIntensity: 1.5 }); m.color.setRGB(...o.mat.c); if (e) m.emissive.setRGB(...e).multiplyScalar(1.6); const q = new T.Mesh(geo(o), lit(m, { kind: 'bus', root: 'bus', key: 'part' })); q.receiveShadow = true; q.castShadow = true; return q }
@@ -35,12 +37,11 @@ function setup([M, X]) {
   Object.assign(sun.shadow.camera, { left: -4.2, right: 4.2, top: 4.2, bottom: -4.2, near: 1, far: 40 }); sun.shadow.normalBias = 0.02; sun.shadow.bias = -0.0006; sun.shadow.radius = 2.5; const hemi = new T.HemisphereLight(); scene.add(sun, sun.target, hemi)
   world = build(scene, M, X, STOPS, big)
   bus = new T.Group(); body = new T.Group(); bus.add(body); scene.add(bus)
-  const paint = lit(new T.MeshStandardMaterial({ map: X.bus_c, roughnessMap: X.bus_m, metalnessMap: X.bus_m, roughness: 1, metalness: 1, envMapIntensity: 2.2 }), { kind: 'bus', root: 'bus', key: 'paint' })
+  car = truck(M, X, body, lamps); const paint = car.paint
   const solid = k => { const m = new T.Mesh(geo(M[k]), paint); m.castShadow = m.receiveShadow = true; return m }
   body.add(solid('bus')); cargo = new T.Group(); cargo.position.set(0, 2.09, 0.25); for (let i = 0; i < 5; i++) { const o = M['pc' + i], m = solid('pc' + i); m.position.set(o.at[0], o.at[1] - 2.09, o.at[2] - 0.25); m.userData.h = o.half; cargo.add(m); packs.push(m) } body.add(cargo)
   strewn = lit(new T.MeshStandardMaterial({ map: X.bus_c, roughnessMap: X.bus_m, metalnessMap: X.bus_m, roughness: 1, metalness: 1, envMapIntensity: 1.6 }), { kind: 'bus', key: 'strewn' })
-  for (const [k, c, e] of [['headlight', '#fff3d2', [1.3, 1.08, 0.7]], ['taillight', '#b8140d', [0.95, 0.05, 0.02]], ['indicator', '#e07d18', [0.42, 0.16, 0.01]]]) { const m = new T.MeshStandardMaterial({ color: c, roughness: 0.15, envMapIntensity: 1.6 }); m.userData.e = e; lamps.push(m); body.add(new T.Mesh(geo(M[k]), lit(m, { kind: 'bus', root: 'bus', key: 'lamp' }))) }
-  for (const [n, x, z] of [['wheel_fr', 0.8, -1.13], ['wheel_rr', 0.8, 1.13], ['wheel_fl', -0.8, -1.13], ['wheel_rl', -0.8, 1.13]]) { const w = wheels[n] = new T.Group(); w.position.set(x, 0.36, z); w.rotation.order = 'YXZ'; const m = solid('wheel'); if (x < 0) m.rotation.y = Math.PI; w.add(m); bus.add(w) }
+  for (const [n, x, z] of [['wheel_fr', 0.8, -1.13], ['wheel_rr', 0.8, 1.13], ['wheel_fl', -0.8, -1.13], ['wheel_rl', -0.8, 1.13]]) { const w = wheels[n] = new T.Group(); w.position.set(x, WR, z); w.rotation.order = 'YXZ'; const m = solid('wheel'); if (x < 0) m.rotation.y = Math.PI; w.add(m); bus.add(w) }
   for (const s of STOPS) { const g = new T.Group(); let flag; for (const k of ['mb_post', 'mb_box', 'mb_door', 'mb_flag']) { const m = part(M[k]); if (k === 'mb_flag') { flag = new T.Group(); flag.position.set(...M[k].pivot); flag.rotation.z = -1.5; flag.add(m); g.add(flag) } else g.add(m) }
     const z = -s, x = roadX(z) + 3.2 / Math.cos(roadA(z)); g.position.set(x, height(x, z), z); g.rotation.y = -roadA(z); g.scale.setScalar(1.25); scene.add(g); boxes.push({ g, flag }) }
   fx = effects(scene, X); way = course(scene, M, X, fx, sound, STOPS, world.kit); rival = ghost(scene, M); zoo = animals(scene, M, X, way, STOPS, sound)
@@ -58,14 +59,14 @@ function setup([M, X]) {
       c=aces(c*.92);c=pow(c,vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.6);c*=gr;vec2 q=v-.5;c*=1.-dot(q,q)*.62;
       c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.5)-.5)/160.;gl_FragColor=vec4(c,1.);}` })); post.frustumCulled = false
   // Light hanging in the mist in front of the headlights
-  { const g = new T.CylinderGeometry(0.16, 2.3, 11, 20, 1, true); g.translate(0, -5.5, 0); g.rotateX(Math.PI / 2 - 0.05); beam = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec3 n,e;varying float t;void main(){t=uv.y;vec4 w=modelMatrix*vec4(position,1.);n=mat3(modelMatrix)*normal;e=cameraPosition-w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: 'uniform float k;varying vec3 n,e;varying float t;void main(){float r=abs(dot(normalize(n),normalize(e)));gl_FragColor=vec4(vec3(1.,.84,.56)*k*r*r*t*t,1.);}' })); beam.position.set(0, 0.86, -1.95); beam.renderOrder = 9; body.add(beam) }
-  sky = moods({ R, scene, sun, hemi, X, post, lamps })
+  { const g = new T.CylinderGeometry(0.16, 2.3, 11, 20, 1, true); g.translate(0, -5.5, 0); g.rotateX(Math.PI / 2 - 0.05); beam = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec3 n,e;varying float t;void main(){t=uv.y;vec4 w=modelMatrix*vec4(position,1.);n=mat3(modelMatrix)*normal;e=cameraPosition-w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: 'uniform float k;varying vec3 n,e;varying float t;void main(){float r=abs(dot(normalize(n),normalize(e)));gl_FragColor=vec4(vec3(1.,.84,.56)*k*r*r*t*t,1.);}' })); beam.position.set(0, 0.905, -1.85); beam.renderOrder = 9; body.add(beam) }
+  town = village(R, scene, cam, M, X, way, fx); sky = moods({ R, scene, sun, hemi, X, post, lamps })
   addEventListener('resize', size); size(); reset()
 }
 let tall = false
 function size() { const w = innerWidth, h = innerHeight; tall = h > w; const p = Math.min(devicePixelRatio, 2) * ratio; R.setPixelRatio(p); R.setSize(w, h, false); rt.setSize(Math.round(w * p), Math.round(h * p)); post.material.uniforms.px.value.set(w, h); cam.aspect = w / h; lens() }
 function lens() { cam.fov = (tall ? 56 : 42) + (calm ? 0 : 10 * S.kick); cam.updateProjectionMatrix(); PX.value = rt.height / 2 / Math.tan(cam.fov * Math.PI / 360) }
-function reset() { Object.assign(S, { x: roadX(0), z: 0, a: roadA(0), v: 0, st: 0, stop: 0, fly: 0, va: roadA(0), h: null, vY: 0, P: 0, vP: 0, R: 0, vR: 0, charge: 1, burst: false, brake: false, kick: 0, drip: 0, wet: 0, kx: 0, kz: 0, time: 0, said: '', look: 0, flag: null, note: 0, lose: 0, say: null, packs: 5, leapT: 0, leapt: -1, j0: null, jump: 0, far: 0, dry: true, pop: 0 }); packs.forEach(m => m.visible = true); packed(); $('pop').className = $('pk').className = ''; $('note').className = ''; env.visible = false; fx.clear(); way.reset(); S.splits = []; S.seen = []; rival.load(COURSE.day); rival.reset(); zoo.reset(); S.fox = 0; S.foxy = ''; today_(); count(); $('say').className = ''; S.camA = S.a; for (const b of boxes) b.flag.rotation.z = -1.5; mail() }
+function reset() { Object.assign(S, { x: roadX(0), z: 0, a: roadA(0), v: 0, st: 0, stop: 0, fly: 0, va: roadA(0), h: null, vY: 0, P: 0, vP: 0, R: 0, vR: 0, charge: 1, burst: false, brake: false, kick: 0, drip: 0, wet: 0, kx: 0, kz: 0, time: 0, said: '', look: 0, flag: null, note: 0, lose: 0, say: null, packs: 5, leapT: 0, leapt: -1, j0: null, jump: 0, far: 0, dry: true, pop: 0 }); packs.forEach(m => m.visible = true); packed(); $('pop').className = $('pk').className = ''; $('note').className = ''; env.visible = false; fx.clear(); way.reset(); S.splits = []; S.seen = []; rival.load(COURSE.day); rival.reset(); zoo.reset(); S.fox = 0; S.foxy = ''; Object.assign(S, { home: 0, hc: 0, mud: 0.1, wave: 0, park: 0, last: null }); $('skip').hidden = true; today_(); count(); $('say').className = ''; S.camA = S.a; for (const b of boxes) b.flag.rotation.z = -1.5; mail() }
 const mail = () => [...$('mail').children].forEach((e, i) => e.classList.toggle('on', i < S.stop))
 
 const BOX = '<svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 6l10-4 10 4v10l-10 4-10-4zM2 6l10 4 10-4M12 10v10"/></svg>'
@@ -83,13 +84,13 @@ const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a))
 const CRUISE = 8.6, BURST = 16.5
 function boost() { if (S.mode === 'drive' && S.charge >= 1 && !S.brake && (STOPS[S.stop] ?? 1e9) + S.z > 34) { S.burst = true; S.shake = Math.max(S.shake, 0.4); sound.boost() } }
 function drive(dt) {
-  const d = side(S.x, S.z), ra = roadA(S.z), rem = (STOPS[S.stop] ?? 1e9) + S.z, off = Math.abs(d) > 2.4, coming = rem < 15, on = S.mode === 'drive', v0 = S.v, a0 = S.a
+  const d = side(S.x, S.z), ra = roadA(S.z), home = S.mode === 'home', rem = (home ? END : STOPS[S.stop] ?? 1e9) + S.z, off = Math.abs(d) > 2.4, coming = rem < 15, on = S.mode === 'drive', go = on || home, v0 = S.v, a0 = S.a
   if (S.brake || !on || rem < 24) S.burst = false
   if (S.burst) { S.charge -= dt / 2.0; if (S.charge <= 0) { S.charge = 0; S.burst = false } } else S.charge = Math.min(1, S.charge + dt / 11)
-  let want = !on || S.brake ? 0 : S.burst ? BURST : off ? 5 : CRUISE, k = on ? input() : 0, stop = !on ? 6 : S.brake ? 9.5 : S.v > CRUISE + 0.5 ? 3 : 4.5
+  let want = !go || S.brake ? 0 : home ? 7.6 : S.burst ? BURST : off ? 5 : CRUISE, k = on ? input() : 0, stop = !go ? 6 : S.brake ? 9.5 : S.v > CRUISE + 0.5 ? 3 : 4.5
   want *= 1 - 0.42 * S.wet
-  if (rem < 45 && on) { const lim = Math.sqrt(Math.max(0, 2 * 3 * (rem - 0.05))); if (lim < want) { want = lim; stop = 9 } if (S.v > lim) stop = 12 }
-  if (coming && on) k = clamp((0.9 - d) * 0.5 + wrapA(roadA(S.z - 3) - S.a) * 2.5, -1, 1)
+  if (rem < 45 && go) { if (home && rem < 1) S.park += dt; const lim = Math.sqrt(Math.max(0, 2 * 3 * (rem - 0.05))); if (lim < want) { want = lim; stop = 9 } if (S.v > lim) stop = 12 }
+  if (coming && on || home) k = clamp(((home ? 0 : 0.9) - d) * 0.5 + wrapA(roadA(S.z - 3) - S.a) * 2.5, -1, 1)
   const grounded = S.air < 0.08
   // Flat out at the bank of a brook, the bus takes off.
   if (S.leapT > 0) S.leapT -= dt
@@ -99,7 +100,7 @@ function drive(dt) {
   S.st += (k - S.st) * Math.min(1, dt * 6)
   S.a += S.v / 2.26 * Math.tan(S.st * 0.27 / (1 + (S.v / 13) ** 2)) * dt * (grounded ? 1 : 0.2)
   // The bus helps a little: it leans back towards the road, harder the further it strays.
-  const e = wrapA(roadA(S.z - S.v * 0.5) - S.a), h = k ? 0.35 : 1.05
+  const e = wrapA(roadA(S.z - S.v * 0.5) - S.a) * (S.v > 0.05 ? 1 : 0), h = k ? 0.35 : 1.05
   S.a += e * h * Math.min(1.6, S.v / 5) * dt; const over = Math.abs(d) - 2.1; if (over > 0 && !coming) S.a -= Math.sign(d) * over * 0.75 * Math.min(1.8, S.v / 4) * dt
   S.a = ra + clamp(wrapA(S.a - ra), -0.62, 0.62)
   // Tyres on dirt: the way it moves trails the way it points, more so when braking, wet or flat out.
@@ -111,6 +112,7 @@ function drive(dt) {
   const f = 1 - Math.exp(-dt * 12); S.lon += ((S.v - v0) / dt - S.lon) * f; S.lat += (clamp(wrapA(S.a - a0) / dt, -2, 2) * S.v - S.lat) * f
   S.kick += ((S.burst ? 1 : 0) - S.kick) * (1 - Math.exp(-dt * (S.burst ? 7 : 2.2)))
   sound.drive(S.v, off, S.burst, S.wet, grounded ? (S.brake && S.v > 1.5 ? 1 : Math.min(1, Math.abs(wrapA(S.a - S.va)) * 5)) : 0)
+  if (home && rem < 0.6 && S.v < 0.7) S.v = 0
   if (on && rem < 0.6 && S.v < 0.7) { S.mode = 'give'; S.fly = 0; S.v = 0 }
   $('dist').textContent = Math.max(0, Math.round(rem < 1e8 ? rem : 0)); const from = S.stop ? STOPS[S.stop - 1] : 0; $('bar').firstChild.style.transform = `scaleX(${clamp((-S.z - from) / ((STOPS[S.stop] ?? 1e9) - from), 0, 1)})`
   dial()
@@ -141,7 +143,7 @@ function result(l) {
   const p = points(), d = mem.get('day', {}), old = d.day === COURSE.day ? d : {}, first = !old.top
   mem.set('day', { day: COURSE.day, best: Math.min(old.best || 1e9, S.time), top: Math.max(old.top || 0, p) }); rival.save(COURSE.day, S.time, S.splits)
   const st = [['배달', true], ['짐지킴', S.packs >= KEEP], ['신속', S.time <= FAST]]
-  return `<div class="st">${st.map(([t, ok]) => `<i class="${ok ? 'ok' : ''}">${t}</i>`).join('')}</div><div class="pts"><b>${p.toLocaleString()}</b>점${first ? '' : p > old.top ? ' <em>오늘 새 기록!</em>' : ''}</div><div class="nums">시간 <b>${clock(S.time)}</b> · 소포 <b>${S.packs}/5</b><br>아슬아슬 <b>${way.near}번</b> · 점프 <b>${Math.round(S.far)}m</b> · 여우 <b>${S.fox}번</b></div><div class="nums dim">${first ? '다시 달리면 방금 달린 내 버스가 함께 달려요' : `오늘 최고 ${old.top.toLocaleString()}점 · ${clock(old.best)}`}<br>짐지킴: 소포 ${KEEP}개 이상 · 신속: ${clock(FAST)} 안에</div>`
+  return `<div class="st">${st.map(([t, ok]) => `<i class="${ok ? 'ok' : ''}">${t}</i>`).join('')}</div><div class="pts"><b>${p.toLocaleString()}</b>점${first ? '' : p > old.top ? ' <em>오늘 새 기록!</em>' : ''}</div><div class="nums">시간 <b>${clock(S.time)}</b> · 소포 <b>${S.packs}/5</b><br>아슬아슬 <b>${way.near}번</b> · 점프 <b>${Math.round(S.far)}m</b> · 여우 <b>${S.fox}번</b></div><div class="nums dim">${first ? '다시 달리면 방금 달린 내 우편차가 함께 달려요' : `오늘 최고 ${old.top.toLocaleString()}점 · ${clock(old.best)}`}<br>짐지킴: 소포 ${KEEP}개 이상 · 신속: ${clock(FAST)} 안에</div>`
 }
 // The box of letters
 let back = null
@@ -162,8 +164,13 @@ function give(dt) {
   if (f0 < 1.5 && S.fly >= 1.5) { sound.chime(); S.flag = { b, t: 0 } }
   // On the way, the letter opens above the road and the bus is off again at once from where it stands.
   if (S.fly >= 1.6 && !S.splits[S.stop]) S.splits[S.stop] = +S.time.toFixed(2)
-  if (S.fly >= 1.6 && S.stop < STOPS.length - 1) { const gap = rival.split(S.stop, S.time), l = letter(S.seen); S.seen.push(l.i); S.stop++; mail(); env.visible = false; S.mode = 'drive'; S.note = 7.5; $('nt').innerHTML = `${l.from}${l.fresh ? ' <em>새 편지</em>' : ''}`; $('np').textContent = l.text; if (gap !== null) pop(Math.abs(gap) < 0.1 ? '최고 기록과 나란히!' : `최고 기록보다 ${Math.abs(gap).toFixed(1)}초 ${gap > 0 ? '빨라요' : '늦어요'}`, 2, gap < 0 ? 'slow' : false); $('note').className = 'on'; return }
-  if (S.fly > 2.2) { S.stop++; mail(); S.mode = 'letter'; const l = letter(S.seen); S.seen.push(l.i); $('ln').innerHTML = `${l.from}${l.fresh ? ' <em>새 편지</em>' : ''}`; $('lt').textContent = l.text; $('next').textContent = '처음부터 다시 달리기'; $('res').innerHTML = result(); count(); $('say').className = ''; $('letter').hidden = false; $('hud').hidden = $('ctl').hidden = true; S.brake = false; $('brake').classList.remove('on'); $('next').focus({ preventScroll: true }) }
+  // The last one: the road is done, so the truck drives itself on into the village.
+  if (S.fly >= 1.6 && S.stop === STOPS.length - 1 && town.ready) { const l = letter(S.seen); S.seen.push(l.i); S.stop++; mail(); env.visible = false; S.last = l; S.res = result(); S.mode = 'home'; S.home = 0.001; S.park = 0; S.note = 7.5; $('nt').innerHTML = `${l.from}${l.fresh ? ' <em>새 편지</em>' : ''}`; $('np').textContent = l.text; $('note').className = 'on'; $('say').className = $('pop').className = ''; $('hud').hidden = $('ctl').hidden = $('hint').hidden = true; pedal(false); $('skip').hidden = false; sound.home(); return }
+  if (S.fly >= 1.6 && S.stop < STOPS.length - 1) { sound.ready(); const gap = rival.split(S.stop, S.time), l = letter(S.seen); S.seen.push(l.i); S.stop++; mail(); env.visible = false; S.mode = 'drive'; S.note = 7.5; $('nt').innerHTML = `${l.from}${l.fresh ? ' <em>새 편지</em>' : ''}`; $('np').textContent = l.text; if (gap !== null) pop(Math.abs(gap) < 0.1 ? '최고 기록과 나란히!' : `최고 기록보다 ${Math.abs(gap).toFixed(1)}초 ${gap > 0 ? '빨라요' : '늦어요'}`, 2, gap < 0 ? 'slow' : false); $('note').className = 'on'; return }
+  if (S.fly > 2.2) { S.stop++; mail(); S.last = letter(S.seen); S.seen.push(S.last.i); S.res = result(); card() }
+}
+function card() {
+  { S.mode = 'letter'; const l = S.last; $('note').className = ''; S.note = 0; $('skip').hidden = true; $('ln').innerHTML = `${l.from}${l.fresh ? ' <em>새 편지</em>' : ''}`; $('lt').textContent = l.text; $('next').textContent = '처음부터 다시 달리기'; $('res').innerHTML = S.res; count(); $('say').className = ''; $('letter').hidden = false; $('hud').hidden = $('ctl').hidden = true; S.brake = false; $('brake').classList.remove('on'); $('next').focus({ preventScroll: true }) }
 }
 const CF = [1.13, 1.13, -1.13, -1.13], CR = [-0.8, 0.8, -0.8, 0.8], WN = ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'], rnd = (a, b) => a + Math.random() * (b - a)
 // Four springs hold the body up. Each pushes by how far its own wheel is squeezed, and none can pull the bus down,
@@ -198,9 +205,11 @@ function pose(dt) {
   S.lvz += (-190 * S.lz - 3.4 * S.lvz + S.lat * 2.6 + S.vR * 9) * dt; S.lvx += (-190 * S.lx - 3.4 * S.lvx + S.lon * 1.5 - S.vP * 8) * dt; S.lz = clamp(S.lz + S.lvz * dt, -0.10, 0.10); S.lx = clamp(S.lx + S.lvx * dt, -0.07, 0.07)
   S.lvy += (-9.8 * 0.7 - clamp(ay, -9.8, 30) * 0.9) * dt; S.ly += S.lvy * dt; if (S.ly <= 0) { S.ly = 0; S.lvy = S.lvy < -0.5 ? -S.lvy * 0.25 : 0 } if (S.ly > 0.13) { S.ly = 0.13; S.lvy = Math.min(0, S.lvy) }
   cargo.position.y = 2.09 + S.ly; cargo.rotation.set(S.lx, 0, S.lz)
-  S.spin -= S.v * dt / 0.36 * (S.brake && S.v > 1 ? 0.25 : 1)
-  WN.forEach((w, i) => { const o = wheels[w]; o.rotation.x = S.spin; if (i < 2) o.rotation.y = -S.st * 0.42; const t = 0.36 + clamp(H[i] - (S.Y + S.P * CF[i] - S.R * CR[i]), -0.13, 0.14); o.position.y += (t - o.position.y) * (1 - Math.exp(-dt * 40)) })
+  S.spin -= S.v * dt / WR * (S.brake && S.v > 1 ? 0.25 : 1)
+  WN.forEach((w, i) => { const o = wheels[w]; o.rotation.x = S.spin; if (i < 2) o.rotation.y = -S.st * 0.42; const t = WR + clamp(H[i] - (S.Y + S.P * CF[i] - S.R * CR[i]), -0.13, 0.14); o.position.y += (t - o.position.y) * (1 - Math.exp(-dt * 40)) })
   bus.updateMatrixWorld()
+  { const w = waterAt(S.x, S.z) > -90, deep = S.wet > 0.2 && brook(S.x, S.z) < 6; S.mud = clamp(S.mud + dt * (deep ? -0.30 * S.wet : w && S.wet > 0.2 ? 0.45 : S.mode === 'drive' ? S.v / 8.6 * (Math.abs(S.side0) > 2.4 ? 0.035 : 0.009) + (S.kick > 0.5 ? 0.02 : 0) : 0), 0.08, 0.62)
+    S.wave = S.mode === 'give' && S.fly > 0.3 || S.home > 0 && S.hc > 0.55 ? 1 : 0; const near = S.mode === 'drive' && (STOPS[S.stop] ?? 1e9) + S.z < 26 || S.mode === 'give'; car.step(dt, S, { stop: S.mode !== 'title' && (S.brake || S.lon < -1.6 && S.v > 0.3 || S.mode === 'give' || S.home > 0 && S.v < 0.3), blink: near, look: S.home > 0 ? S.hc * 1.05 : near ? -0.5 : zoo.active ? 0 : null, mood: sky.now }) }
   // What the wheels throw up
   let wet = 0; const bx = -Math.sin(S.va), bz = Math.cos(S.va), slip = Math.abs(wrapA(S.a - S.va)), chance = p => Math.random() < p * dt
   if (S.mode !== 'load') for (let i = 0; i < 4; i++) {
@@ -208,7 +217,7 @@ function pose(dt) {
     if (dp > 0.02) { wet += 0.25
       if (S.v > 0.8) { let n = S.v * (back ? 9 : 16) * dt * (1 + S.kick); for (n += Math.random(); n >= 1; n--) { const o = rnd(0.5, 2.6) * Math.min(1.5, S.v / 7), f = rnd(-0.1, 0.55) * S.v; fx.splash(x + c * sd * 0.15, w + 0.03, z + s * sd * 0.15, c * sd * o - bx * f, rnd(1, 3.9) * Math.min(1.35, S.v / 7), s * sd * o - bz * f, 1); if (Math.random() < 0.26) fx.spray(x + c * sd * 0.2, w + 0.1, z + s * sd * 0.2, c * sd * o * 0.8 - bx * f * 0.6, rnd(0.8, 2.2), s * sd * o * 0.8 - bz * f * 0.6, Math.min(1, S.v / 7)) } }
     } else if (S.air < 0.02 && back) {
-      const k = clamp(S.v / 9, 0, 1.5) * (S.drip > 0.3 ? 0.25 : 1), hard = S.burst || S.brake && S.v > 1.5 ? 1.7 : 1 + slip * 4
+      const k = clamp(S.v / 9, 0, 1.5) * (1 - 0.97 * ss(568, 577, -S.z)) * (S.drip > 0.3 ? 0.25 : 1), hard = S.burst || S.brake && S.v > 1.5 ? 1.7 : 1 + slip * 4
       if (S.v > 1 && chance(15 * k * hard)) fx.dust(x, g + 0.12, z, bx * S.v * -0.25 + c * sd * 0.3, bz * S.v * -0.25 + s * sd * 0.3, Math.min(1.35, k * hard * 0.85))
       if (S.v > 3 && chance(7 * k * hard * hard)) fx.clod(x, g + 0.05, z, bx * S.v * 0.2, bz * S.v * 0.2, Math.min(1.3, k * hard * 0.7))
       if (S.drip > 0.2 && chance(26 * S.drip)) fx.splash(x, g + 0.35, z, -bx * S.v * 0.5, rnd(0.2, 1), -bz * S.v * 0.5)
@@ -219,24 +228,28 @@ function pose(dt) {
     for (let n = 0; n < 90 * p; n++) { const q = n % 2 ? 1 : -1, w = waterAt(X4[0], Z4[0]), o = rnd(0.6, 4.2) * p, f = rnd(0.2, 0.9) * S.v; fx.splash(S.x + s * 1.4 + c * q * rnd(0.3, 1), w + 0.05, S.z - c * 1.4 + s * q * rnd(0.3, 1), c * q * o - bx * f, rnd(1.5, 5.4) * p, s * q * o - bz * f, 1); if (n % 6 === 0) fx.spray(S.x + s * 1.6 + c * q * 0.8, w + 0.2, S.z - c * 1.6 + s * q * 0.8, c * q * o * 0.6 - bx * f * 0.7, rnd(1.5, 3.4) * p, s * q * o * 0.6 - bz * f * 0.7, 1) } }
   S.wet += (wet - S.wet) * (1 - Math.exp(-dt * 14)); S.drip = wet ? 1 : Math.max(0, S.drip - dt / 3.5)
   U.uWake.value.set(S.x, S.z, S.wet * Math.min(1, S.v / 5), 0)
-  if (S.mode !== 'load') fx.track([2, 3].map(i => [X4[i], Z4[i], S.air > 0 || waterAt(X4[i], Z4[i]) > H[i] ? 0 : 0.34 + 0.4 * S.drip + (S.brake ? 0.25 : 0)]), S.a, S.v * dt)
-  if (S.kick > 0.05 || S.v < 3 && chance(6)) { v1.set(-0.5, 0.33, 2.05).applyMatrix4(bus.matrixWorld); if (S.burst) { fx.fire(v1.x, v1.y, v1.z, bx * -S.v * 0.6, bz * -S.v * 0.6); fx.fire(v1.x + bx * 0.15, v1.y, v1.z + bz * 0.15, -bx * S.v * 0.5, -bz * S.v * 0.5) } else fx.smoke(v1.x, v1.y, v1.z, bx * 0.6, bz * 0.6) }
+  if (S.mode !== 'load') fx.track([2, 3].map(i => [X4[i], Z4[i], S.air > 0 || waterAt(X4[i], Z4[i]) > H[i] || -S.z > 574 ? 0 : 0.34 + 0.4 * S.drip + (S.brake ? 0.25 : 0)]), S.a, S.v * dt)
+  if (S.kick > 0.05 || S.v < 3 && chance(6)) { v1.set(-0.5, 0.33, 2.02).applyMatrix4(bus.matrixWorld); if (S.burst) { fx.fire(v1.x, v1.y, v1.z, bx * -S.v * 0.6, bz * -S.v * 0.6); fx.fire(v1.x + bx * 0.15, v1.y, v1.z + bz * 0.15, -bx * S.v * 0.5, -bz * S.v * 0.5) } else fx.smoke(v1.x, v1.y, v1.z, bx * 0.6, bz * 0.6) }
   fx.step(dt)
   // Camera
-  S.camA += wrapA(S.a - S.camA) * (1 - Math.exp(-dt * 2.4)); let A = S.camA, D = (tall ? 9.6 : 8.4) + S.kick * 0.9 + clamp(S.lon, -6, 6) * 0.05, Y = tall ? 4.3 : 3.5
-  if (S.mode === 'title') { A += calm ? 0.45 : 0.42 + Math.sin(S.t * 0.13) * 0.18; D *= 0.95; Y = tall ? 3.4 : 2.7 } S.look += ((S.mode === 'give' || S.mode === 'letter' ? 1 : 0) - S.look) * (1 - Math.exp(-dt * 2.2)); A -= 0.24 * S.look
+  S.camA += wrapA(S.a - S.camA) * (1 - Math.exp(-dt * 2.4)); let A = S.camA, D = (tall ? 9.6 : 8.4) + S.kick * 0.9 + clamp(S.lon, -6, 6) * 0.05, Y = tall ? 4.3 : 3.5; const HM = S.home > 0
+  // Into the village the camera rises a little, then swings round to the front to meet the postman's wave.
+  if (HM) { S.hc = Math.min(1, S.hc + (-S.z > 591 ? dt / 6 : 0)); const h = ss(0, 1, S.hc); A += 2.42 * h; D += ((tall ? 8.6 : 6.6) - D) * h; Y += 0.5 * ss(528, 560, -S.z) * (1 - h) + ((tall ? 2.3 : 1.75) - Y) * h }
+  if (S.mode === 'title') { A += calm ? 0.45 : 0.42 + Math.sin(S.t * 0.13) * 0.18; D *= 0.95; Y = tall ? 3.4 : 2.7 } S.look += ((S.mode === 'give' || S.mode === 'letter' && !S.home ? 1 : 0) - S.look) * (1 - Math.exp(-dt * 2.2)); A -= 0.24 * S.look
   let cx = S.x - Math.sin(A) * D, cz = S.z + Math.cos(A) * D
   // Keep the camera over the road, out of the trunks on either side.
-  if (S.mode !== 'title') { const d = side(cx, cz), e = 3.3 * Math.tanh(d / 3.3) - d, r = roadA(cz); cx += e * Math.cos(r); cz += e * Math.sin(r) }
+  if (S.mode !== 'title' && !S.hc) { const d = side(cx, cz), e = 3.3 * Math.tanh(d / 3.3) - d, r = roadA(cz); cx += e * Math.cos(r); cz += e * Math.sin(r) }
   const ty = y + Y; v1.set(cx, Math.max(ty, height(cx, cz) + 1.2), cz); if (S.t < 0.1 || cam.position.distanceTo(v1) > 14) cam.position.copy(v1); else { cam.position.x = v1.x; cam.position.z = v1.z; cam.position.y += (v1.y - cam.position.y) * (1 - Math.exp(-dt * 4)) }
   const f = tall ? 5 : 4.2; S.shake *= Math.exp(-dt * 5); const sh = calm ? 0 : S.shake * 0.10 + S.kick * 0.012
-  cam.position.x += Math.sin(S.t * 61) * sh; cam.position.y += Math.sin(S.t * 73 + 1) * sh; cam.lookAt(S.x + Math.sin(A) * f, y + (tall ? 0.9 : 1.15), S.z - Math.cos(A) * f)
-  { const m = MOOD[sky.now], q = Math.sin(S.a) , w = -Math.cos(S.a), b = boxes[Math.min(S.stop, boxes.length - 1)]; U.uHead.value.set(S.x + q * 2, S.Y + 0.95, S.z + w * 2, m.head); U.uHeadD.value.set(q, -0.09 + S.P * 0.8, w).normalize(); beam.material.uniforms.k.value = m.head * 0.0042; beam.visible = m.head > 0; v2.set(0, 1.75, 0).applyMatrix4(b.g.matrixWorld); U.uLamp.value.set(v2.x, v2.y, v2.z, m.lamp) }
+  cam.position.x += Math.sin(S.t * 61) * sh; cam.position.y += Math.sin(S.t * 73 + 1) * sh; { const h = HM ? ss(0, 1, S.hc) : 0, L = h ? S.camA : A, q = f * (1 - h); cam.lookAt(S.x + Math.sin(L) * q, y + (tall ? 0.9 : 1.15) + 0.25 * h, S.z - Math.cos(L) * q) }
+  { const o = ss(535, 588, -S.z); U.uFogK.value = 0.0172 - 0.0075 * o; U.uOpen.value = o; U.uTown.value = ss(566, 590, -S.z) * MOOD[sky.now].lamp * 0.13 }
+  { const m = MOOD[sky.now], q = Math.sin(S.a) , w = -Math.cos(S.a), b = boxes[Math.min(S.stop, boxes.length - 1)]; U.uHead.value.set(S.x + q * 2, S.Y + 0.95, S.z + w * 2, m.head); U.uHeadD.value.set(q, -0.09 + S.P * 0.8, w).normalize(); beam.material.uniforms.k.value = m.head * 0.0042 * (1 - ss(0, 0.4, S.hc)); beam.visible = m.head > 0; v2.set(0, 1.75, 0).applyMatrix4(b.g.matrixWorld); U.uLamp.value.set(v2.x, v2.y, v2.z, m.lamp) }
   post.material.uniforms.bo.value = calm ? 0 : S.kick; if (Math.abs(S.kick - S.lk) > 0.004) { S.lk = S.kick; lens() }
   U.uBus.value = avg; sun.target.position.set(S.x - SUN.x * 1.2, y + 0.6, S.z - SUN.z * 1.2); sun.position.copy(sun.target.position).addScaledVector(SUN, 20)
 }
-function draw() { world.cull(S.z); R.setRenderTarget(rt); R.render(scene, cam); R.setRenderTarget(null); R.render(post, cam) }
-function step(dt) { S.t += dt; U.uT.value = S.t; if (S.mode === 'give') give(dt)
+function draw() { world.cull(S.z, S.hc > 0 ? 100 : 32); R.setRenderTarget(rt); R.render(scene, cam); R.setRenderTarget(null); R.render(post, cam) }
+function step(dt) { S.t += dt; U.uT.value = S.t; if (S.mode === 'give') give(dt); if (S.mode === 'home') { S.home += dt; if (S.park > 5.2 || S.home > 32) card() } else if (S.home > 0) S.home += dt
+  sound.mix(S.mode === 'drive' ? S.v : 0, S.burst); town.step(dt, S, S.home)
   if (S.flag) { S.flag.t += dt; S.flag.b.flag.rotation.z = -1.5 * (1 - ss(0, 0.5, S.flag.t)); if (S.flag.t > 0.5) S.flag = null }
   if (S.lose) lose()
   if (S.say) { pop(...S.say); S.say = null }
@@ -247,7 +260,8 @@ function step(dt) { S.t += dt; U.uT.value = S.t; if (S.mode === 'give') give(dt)
 let last = 0, slow = 0, cnt = 0, before = 0, tuned = false
 function frame(t) {
   requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; if (document.hidden) return
-  step(clamp(raw, 0.001, 0.05)); draw()
+  // A slow phone gets two short steps instead of one long one, so nothing can be driven through.
+  { const d = clamp(raw, 0.001, 0.05); if (d > 0.034) step(d / 2); step(d > 0.034 ? d / 2 : d) } draw()
   // If the phone cannot keep up, draw fewer pixels instead of dropping frames.
   if (raw < 0.2 && !tuned && ++cnt > 20) { slow += raw; if (cnt === 65) { const ms = slow / 45
     if (before && ms > before * 0.93) { ratio = Math.min(1, ratio / 0.8); size(); tuned = true } // no gain: the screen itself is capped, keep it sharp
@@ -256,10 +270,11 @@ function frame(t) {
 }
 function go() { document.activeElement?.blur(); sound.start(); S.mode = 'drive'; $('title').hidden = $('letter').hidden = true; $('hud').hidden = $('side').hidden = $('ctl').hidden = false; if (!S.stop) { $('hint').hidden = false; $('hint').style.opacity = 1; setTimeout(() => $('hint').style.opacity = 0, 5000) } }
 $('start').onclick = go
-async function when(k) { await sky.set(k); way.relay(); sound.night = k === 'night'; for (const b of document.querySelectorAll('.when button')) b.setAttribute('aria-pressed', b.dataset.k === k) }
+async function when(k) { await sky.set(k); way.relay(); town.mood(k); sound.music(k); sound.night = k === 'night'; for (const b of document.querySelectorAll('.when button')) b.setAttribute('aria-pressed', b.dataset.k === k) }
 for (const e of document.querySelectorAll('.when')) { e.innerHTML = Object.entries(MOOD).map(([k, m]) => `<button data-k="${k}">${m.name}</button>`).join(''); e.onclick = v => { const b = v.target.closest('button'); if (b) when(b.dataset.k).catch(console.error) } }
 for (const b of document.querySelectorAll('.box')) b.onclick = () => book()
-$('next').onclick = () => { if (S.stop === STOPS.length) reset(); go() }
+$('next').onclick = () => { if (S.stop === STOPS.length) reset(); sound.again(); go() }
+const skip = () => { if (S.mode === 'home' && S.home > 1.2) card() }; $('skip').onclick = skip
 $('mute').onclick = () => { const on = sound.toggle(); $('mute').innerHTML = SPK(on); $('mute').setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기') }
 // Keys go by their place on the keyboard, so Korean and English input work alike.
 const keys = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }, held = new Set(), upd = () => S.key = [...held].reduce((s, k) => s + keys[k], 0)
@@ -270,15 +285,16 @@ const UP = ['Space', 'ArrowUp', 'KeyW'], DOWN = ['ArrowDown', 'KeyS']
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return
   if (S.mode === 'title' && e.code === 'Enter' && document.activeElement === document.body && !$('start').hidden && $('book').hidden) return go()
+  if (S.mode === 'home' && ['Enter', 'Space', 'Escape'].includes(e.code)) { e.preventDefault(); return skip() }
   if (S.mode !== 'drive') return; if (UP.includes(e.code)) { e.preventDefault(); if (!e.repeat) boost() } else if (DOWN.includes(e.code)) { e.preventDefault(); pedal(true) }
 }); addEventListener('keyup', e => { if (DOWN.includes(e.code)) pedal(false); if (e.code === 'Space' && S.mode === 'drive') e.preventDefault() }); addEventListener('blur', () => pedal(false))
 addEventListener('keydown', e => { if (keys[e.code] && !e.ctrlKey && !e.metaKey && !e.altKey) { held.add(e.code); upd(); e.preventDefault() } }); addEventListener('keyup', e => { held.delete(e.code); upd() }); addEventListener('blur', () => { held.clear(); S.touch.clear(); upd() })
 const c = $('c'), press = e => S.touch.set(e.pointerId, e.clientX < innerWidth / 2 ? -1 : 1)
 c.addEventListener('pointerdown', e => { press(e); try { c.setPointerCapture(e.pointerId) } catch {} }); c.addEventListener('pointermove', e => S.touch.has(e.pointerId) && press(e)); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) c.addEventListener(n, e => S.touch.delete(e.pointerId))
-c.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('visibilitychange', () => sound.pause(document.hidden))
+c.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('visibilitychange', () => sound.pause(document.hidden)); addEventListener('pointerdown', () => sound.wake(), { passive: true })
 
 try {
-  setup(await load()); await when(byClock()); S.mode = 'title'; step(0.016); draw(); $('load').hidden = true; $('start').hidden = false
+  setup(await load()); await when(byClock()); town.load().catch(e => console.warn('village', e)); S.mode = 'title'; step(0.016); draw(); $('load').hidden = true; $('start').hidden = false
   const h = window.claude?.hot, back = d => { if (d?.z < 0) { Object.assign(S, { x: d.x, z: d.z, a: d.a, stop: d.stop, time: d.time || 0 }); S.camA = S.a; boxes.forEach((b, i) => { if (i < d.stop) b.flag.rotation.z = 0 }); mail() } }
   h?.snapshot?.(() => S.stop < STOPS.length && S.mode !== 'title' ? { x: S.x, z: S.z, a: S.a, stop: S.stop, time: S.time } : {}); h?.ready ? h.ready(back) : back(h?.data)
   requestAnimationFrame(t => { last = t; frame(t) })

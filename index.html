@@ -56,6 +56,7 @@ kbd,.pc{display:none}kbd{font:12px/1 "Gowun Dodum",sans-serif;color:#3a2a1a;back
 .paper em,#note em{font-style:normal;background:#b5231c;color:#fff6e2;border-radius:9px;padding:1px 8px;font-size:12px;margin-left:4px}
 #bk .read{min-height:128px;display:grid;align-content:center}#bk p{margin:4px auto}#bk .dim{color:#7a5c3c;font:16px/1.5 "Gowun Dodum",sans-serif}.env{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;margin:8px 0 16px}.env>*{min-height:44px;display:grid;place-items:center;border-radius:8px;padding:0;background:none}.env button{color:#b5231c}.env span{opacity:.22}.env .sel{background:#f0dfb8}
 body:has(#book:not([hidden])) #letter{visibility:hidden}.paper .by{display:block;font-size:11px;margin-top:10px;color:#8a6c49}.by a{color:inherit}
+#skip{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));background:#2b2417b8;padding:8px 20px;font-size:15px}#skip kbd{margin-left:8px}
 #pop.slow{color:#fdf6e3;font-size:20px}
 #letter,#book{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#1d1c1066}
 .paper{width:min(400px,100%);background:#fbf3dc;color:#3a2a1a;border-radius:4px;padding:30px 26px 26px;text-align:center;box-shadow:0 18px 60px #1a0f0699;animation:up .6s cubic-bezier(.2,.8,.3,1);border-top:8px solid #b5231c}
@@ -71,17 +72,18 @@ body:has(#book:not([hidden])) #letter{visibility:hidden}.paper .by{display:block
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.min.js"}}</script>
 </head><body>
-<canvas id="c" aria-label="숲길을 달리는 우편 버스"></canvas>
+<canvas id="c" aria-label="숲길을 달리는 빨간 우편차"></canvas>
 <div id="title"><div><h1>숲길 편지 배달</h1><p>숲길을 달려 우체통 세&nbsp;곳에 편지를 전해 주세요.</p><p id="day"></p></div>
 <div><div class="when" role="group" aria-label="시간대"></div><button class="go" id="start" hidden>출발하기</button><button class="box"></button><p id="load" role="status">숲을 준비하고 있습니다</p></div></div>
 <div id="hud" hidden><div class="row"><span>시간<b id="time">0:00</b></span><span>우체통<b id="dist">0</b> m</span></div><div id="bar"><i></i></div></div>
 <div id="side" hidden><button id="mute" aria-label="소리 끄기"></button><div id="mail"></div><div id="pk"></div></div>
 <div id="ctl" hidden><button id="brake" aria-label="브레이크, 누르고 있기"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="15" cy="15" r="8"/><path d="M4.5 7a13 13 0 000 16M25.500 7a13 13 0 010 16M15 10.500v5.500M15 19v.6" stroke-linecap="round"/></svg>브레이크<kbd>↓</kbd></button><button id="boost" class="full" aria-label="부스터"><svg width="30" height="30" viewBox="0 0 30 30" fill="currentColor"><path d="M16.500 2L6 17h7l-1.500 11L23 12h-7.500z"/></svg>부스터<kbd>스페이스</kbd></button><div id="dial" role="img" aria-label="속도계"></div></div>
 <div id="note" role="status"><small id="nt"></small><p id="np"></p></div>
+<button id="skip" hidden>건너뛰기<kbd>엔터</kbd></button>
 <div id="pop" role="status"></div>
 <div id="say" role="status"></div>
 <div id="hint" hidden><span class="tch">◀ 왼쪽 누르기</span><span class="tch">오른쪽 누르기 ▶</span><span class="pc">핸들 <kbd>←</kbd> <kbd>→</kbd></span></div>
 <div id="letter" hidden role="dialog" aria-modal="true" aria-labelledby="lt"><div class="paper"><small id="ln"></small><p id="lt"></p><div id="res"></div><button class="go" id="next"></button><div class="src">숲 재료 <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> · 3D 도구 <a href="https://www.blender.org" target="_blank" rel="noopener">Blender</a>, <a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a></div><div class="foot"><div class="when" role="group" aria-label="시간대"></div><button class="box"></button></div></div></div>
 <div id="book" hidden role="dialog" aria-modal="true" aria-label="편지함"><div class="paper" id="bk"></div></div>
-<script type="module" src="game.js?v=7e6320b4"></script>
+<script type="module" src="game.js?v=62e6bc25"></script>
 </body></html>

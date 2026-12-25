@@ -1,6 +1,6 @@
 // What stays between visits, in this browser only: records, letters received, and the best run of the day as a ghost.
 import * as T from 'three'
-import { geo, U, roadX, height, clamp } from './world.js?v=7e6320b4'
+import { geo, U, roadX, height, clamp } from './world.js?v=62e6bc25'
 const ram = {}
 export const mem = { get(k, d) { try { const v = localStorage.getItem('forest-' + k); if (v !== null) return JSON.parse(v) } catch {} return ram[k] ?? d }, set(k, v) { ram[k] = v; try { localStorage.setItem('forest-' + k, JSON.stringify(v)) } catch {} } }
 
@@ -30,7 +30,7 @@ export const LETTERS = [
   ['나루터 뱃사공', '물살이 센 날은 돌아가면 됩니다. 돌아가는 길에도 끝은 있어요.'],
   ['등 굽은 정원사', '심은 사람이 못 보는 꽃도 있지요. 그래도 심는 날은 즐겁습니다.'],
   ['합창단 아이들', '한 명이 음을 놓치면 옆 친구가 더 크게 불러 줘요.'],
-  ['병원에서 온 편지', '창밖에 빨간 버스가 지나가면 좋은 날이에요. 내일도 지나가 주세요.'],
+  ['병원에서 온 편지', '창밖에 빨간 우편차가 지나가면 좋은 날이에요. 내일도 지나가 주세요.'],
   ['구두 고치는 집', '밑창이 많이 닳았네요. 참 부지런히 사랑하러 다니셨군요.'],
   ['할아버지가 손주에게', '넘어진 자리를 부끄러워 마라. 거기서 네잎클로버를 찾은 적이 있단다.'],
   ['등산객', '길을 잃었을 때 누군가 묶어 둔 리본을 보았습니다. 저도 하나 묶고 왔어요.'],
@@ -51,7 +51,7 @@ export function ghost(scene, M) {
   // Laid down first without colour, so only the near side of the bus shows.
   const mask = new T.ShaderMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2, vertexShader: 'void main(){vec4 w=modelMatrix*vec4(position,1.);gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: 'void main(){gl_FragColor=vec4(0.);}' })
   mask.transparent = true; const g = new T.Group(), add = (q, x = 0, y = 0, z = 0) => { for (const [m, o] of [[mask, 7], [mat, 8]]) { const b = new T.Mesh(q, m); b.position.set(x, y, z); b.renderOrder = o; g.add(b) } }
-  add(geo(M.bus)); const w = geo(M.wheel); for (const x of [-0.8, 0.8]) for (const z of [-1.13, 1.13]) add(w, x, 0.36, z); g.visible = false; scene.add(g)
+  add(geo(M.bus)); const w = geo(M.wheel); for (const x of [-0.8, 0.8]) for (const z of [-1.13, 1.13]) add(w, x, 0.405, z); g.visible = false; scene.add(g)
   let run = [], best = null, near = 0
   const at = (t, o) => { const n = best.p.length / K, f = clamp(t * HZ, 0, n - 1.001), i = f | 0, u = f - i; for (let j = 0; j < K; j++) o[j] = (best.p[i * K + j] * (1 - u) + best.p[i * K + K + j] * u) / Q[j]; return t * HZ < n - 1 }, o = []
   return {
@@ -63,7 +63,7 @@ export function ghost(scene, M) {
     save(day, time, splits) { if (best && best.t <= time) return; const p = new Int16Array(run), b = new Uint8Array(p.buffer); let s = ''; for (let i = 0; i < b.length; i += 4096) s += String.fromCharCode(...b.subarray(i, i + 4096)); mem.set('ghost', { day, t: time, s: splits, p: btoa(s) }); best = { t: time, s: splits, p } },
     step(S, dt, on) {
       if (on) while (run.length / K <= S.time * HZ) [S.x, S.z, S.Y, Math.atan2(Math.sin(S.a), Math.cos(S.a)), S.P, S.R].forEach((v, j) => run.push(Math.round(clamp(v * Q[j], -32767, 32767))))
-      if (!best || S.mode === 'title') { g.visible = false; return }
+      if (!best || S.mode === 'title' || S.mode === 'home') { g.visible = false; return }
       const go = at(S.time, o); g.position.set(o[0], o[2], o[1]); g.rotation.set(o[4], -o[3], -o[5], 'YXZ')
       // Clear while it leads, all but gone when it would sit on top of the bus or in front of the camera.
       const ahead = S.z - o[1], d = Math.hypot(S.x - o[0], ahead), want = go && ahead > -3 ? clamp((d - 1.6) / 3.2, 0.06, 1) * (ahead < 0 ? 0.35 : 1) : 0; near += (want - near) * (1 - Math.exp(-dt * 5)); mat.uniforms.k.value = near; g.visible = near > 0.02 && ahead < 95
