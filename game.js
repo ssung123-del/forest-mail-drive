@@ -9,7 +9,7 @@ const STOPS = [150, 330, 520]
 const LETTERS = ['오늘도 여기까지 잘 왔어요. 천천히 가도 길은 이어집니다.', '당신이 건넨 안부 한마디가 누군가에게는 하루를 버틸 힘이 되었대요.', '숲이 깊어 보여도 빛은 늘 잎사귀 사이로 들어옵니다. 힘내요!']
 const S = { mode: 'load', x: 0, z: 0, a: 0, v: 0, st: 0, stop: 0, t: 0, fly: 0, key: 0, touch: new Map(), spin: 0, camA: 0,
   va: 0, Y: 0, vY: 0, P: 0, vP: 0, R: 0, vR: 0, h: null, wy: [0, 0, 0, 0], air: 0, lat: 0, lon: 0, wet: 0, drip: 0, slope: 0, cy: 0, shake: 0, lx: 0, lvx: 0, lz: 0, lvz: 0, ly: 0, lvy: 0,
-  brake: false, burst: false, charge: 1, kick: 0, lk: 0, kx: 0, kz: 0, side0: 0, time: 0, said: '' }
+  brake: false, burst: false, charge: 1, kick: 0, lk: 0, kx: 0, kz: 0, side0: 0, time: 0, said: '', look: 0, flag: null, note: 0 }
 const ENV = '<svg width="26" height="20" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="2"><rect x="1.5" y="1.5" width="23" height="17" rx="2"/><path d="M2 3l11 8 11-8"/></svg>'
 const SPK = on => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>${on ? '<path d="M16.5 8.5a5 5 0 010 7M19 6a9 9 0 010 12"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`
 $('mail').innerHTML = STOPS.map(() => ENV).join(''); $('mute').innerHTML = SPK(true)
@@ -61,7 +61,7 @@ function setup([M, X]) {
 let tall = false
 function size() { const w = innerWidth, h = innerHeight; tall = h > w; const p = Math.min(devicePixelRatio, 2) * ratio; R.setPixelRatio(p); R.setSize(w, h, false); rt.setSize(Math.round(w * p), Math.round(h * p)); post.material.uniforms.px.value.set(w, h); cam.aspect = w / h; lens() }
 function lens() { cam.fov = (tall ? 56 : 42) + (calm ? 0 : 10 * S.kick); cam.updateProjectionMatrix(); PX.value = rt.height / 2 / Math.tan(cam.fov * Math.PI / 360) }
-function reset() { Object.assign(S, { x: roadX(0), z: 0, a: roadA(0), v: 0, st: 0, stop: 0, fly: 0, va: roadA(0), h: null, vY: 0, P: 0, vP: 0, R: 0, vR: 0, charge: 1, burst: false, brake: false, kick: 0, drip: 0, wet: 0, kx: 0, kz: 0, time: 0, said: '' }); fx.clear(); way.reset(); $('say').className = ''; S.camA = S.a; for (const b of boxes) b.flag.rotation.z = -1.5; mail() }
+function reset() { Object.assign(S, { x: roadX(0), z: 0, a: roadA(0), v: 0, st: 0, stop: 0, fly: 0, va: roadA(0), h: null, vY: 0, P: 0, vP: 0, R: 0, vR: 0, charge: 1, burst: false, brake: false, kick: 0, drip: 0, wet: 0, kx: 0, kz: 0, time: 0, said: '', look: 0, flag: null, note: 0 }); $('note').className = ''; env.visible = false; fx.clear(); way.reset(); $('say').className = ''; S.camA = S.a; for (const b of boxes) b.flag.rotation.z = -1.5; mail() }
 const mail = () => [...$('mail').children].forEach((e, i) => e.classList.toggle('on', i < S.stop))
 
 const input = () => { let k = S.key; for (const x of S.touch.values()) k += x; return clamp(k, -1, 1) }
@@ -89,7 +89,7 @@ function drive(dt) {
   S.va += wrapA(S.a - S.va) * (1 - Math.exp(-dt * (coming ? 14 : S.brake ? 3 : S.wet > 0.3 ? 2.6 : S.burst ? 3.6 : off ? 4 : 5.5))); if (S.v < 0.5) S.va = S.a
   S.x += Math.sin(S.va) * S.v * dt; S.z -= Math.cos(S.va) * S.v * dt
   S.x += S.kx * dt; S.z += S.kz * dt; const kd = Math.exp(-dt * 5); S.kx *= kd; S.kz *= kd
-  S.side0 = d; way.step(dt, S, on); if (on) { S.time += dt; warn(-S.z) }
+  S.side0 = d; way.step(dt, S, on); if (on) { S.time += dt; tick(); warn(-S.z) }
   const nd = side(S.x, S.z); if (Math.abs(nd) > 4.2) S.x += (Math.sign(nd) * 4.2 - nd) / Math.cos(ra)
   const f = 1 - Math.exp(-dt * 12); S.lon += ((S.v - v0) / dt - S.lon) * f; S.lat += (clamp(wrapA(S.a - a0) / dt, -2, 2) * S.v - S.lat) * f
   S.kick += ((S.burst ? 1 : 0) - S.kick) * (1 - Math.exp(-dt * (S.burst ? 7 : 2.2)))
@@ -101,6 +101,8 @@ function drive(dt) {
 // A word before the first of each kind, and before every log.
 const SAY = { rock: '바위를 피하세요', log: '통나무! 브레이크로 천천히', wall: '부스터로 뚫고 가세요!' }
 function warn(s) { const [k, m] = way.ahead(s), id = k + Math.round(s + m), far = k === 'wall' ? 34 : 24; if (m < far && m > 3 && S.said !== id) { S.said = id; if (k === 'log' || k === 'wall' || !S.rock) { if (k === 'rock') S.rock = true; $('hint').hidden = true; $('say').textContent = SAY[k]; $('say').className = 'on' + (k === 'log' ? ' red' : '') } } else if (S.said && m > far + 1 || m <= 3) $('say').className = '' }
+let tsec = -1
+function tick() { const n = Math.floor(S.time); if (n !== tsec) { tsec = n; $('time').textContent = `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}` } }
 // Speedometer and the booster's charge
 const A0 = -120, A1 = 120, VMAX = 70, pt = (a, r) => { const t = a * Math.PI / 180; return `${(60 + Math.sin(t) * r).toFixed(1)} ${(60 - Math.cos(t) * r).toFixed(1)}` }, arc = (a, b, r) => `M${pt(a, r)}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${pt(b, r)}`
 $('dial').innerHTML = `<svg viewBox="0 0 120 100" aria-hidden="true"><path d="${arc(A0, A1, 50)}" class="rim"/><path d="${arc(A0 + 240 * 45 / VMAX, A1, 50)}" class="hot"/>${Array.from({ length: 8 }, (_, i) => { const a = A0 + i * 240 / 7; return `<path d="M${pt(a, 46)}L${pt(a, 40)}" class="tick"/>` }).join('')}<path id="needle" d="M60 64L60 18" /><circle cx="60" cy="60" r="5"/></svg><b id="kmh">0</b><span>km/h</span>`
@@ -118,8 +120,9 @@ function result() {
 function give(dt) {
   const f0 = S.fly; S.fly += dt; const b = boxes[S.stop], t = clamp((S.fly - 0.35) / 1.15, 0, 1); env.visible = S.fly > 0.35 && t < 1
   v1.set(0.1, 2.55, 0.2).applyMatrix4(bus.matrixWorld); v2.set(-0.32, 1.2, 0).applyMatrix4(b.g.matrixWorld); env.position.lerpVectors(v1, v2, t); env.position.y += Math.sin(t * Math.PI) * 1.3; env.rotation.set(t * 5, t * 7, 0.4)
-  b.flag.rotation.z = -1.5 * (1 - ss(1.5, 2.0, S.fly))
-  if (f0 < 1.5 && S.fly >= 1.5) sound.chime()
+  if (f0 < 1.5 && S.fly >= 1.5) { sound.chime(); S.flag = { b, t: 0 } }
+  // On the way, the letter opens above the road and the bus is off again at once from where it stands.
+  if (S.fly >= 1.6 && S.stop < STOPS.length - 1) { S.stop++; mail(); env.visible = false; S.mode = 'drive'; S.note = 7.5; $('nt').textContent = `${S.stop}번째 편지를 전했습니다`; $('np').textContent = LETTERS[S.stop - 1]; $('note').className = 'on'; return }
   if (S.fly > 2.2) { S.stop++; mail(); S.mode = 'letter'; const last = S.stop === STOPS.length; $('ln').textContent = last ? '마지막 편지를 전했습니다' : `${S.stop}번째 편지를 전했습니다`; $('lt').textContent = LETTERS[S.stop - 1]; $('next').textContent = last ? '처음부터 다시 달리기' : '계속 달리기'; $('res').innerHTML = last ? result() : ''; $('say').className = ''; $('letter').hidden = false; $('hud').hidden = $('ctl').hidden = true; S.brake = false; $('brake').classList.remove('on'); $('next').focus({ preventScroll: true }) }
 }
 const CF = [1.13, 1.13, -1.13, -1.13], CR = [-0.8, 0.8, -0.8, 0.8], WN = ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'], rnd = (a, b) => a + Math.random() * (b - a)
@@ -178,7 +181,7 @@ function pose(dt) {
   fx.step(dt)
   // Camera
   S.camA += wrapA(S.a - S.camA) * (1 - Math.exp(-dt * 2.4)); let A = S.camA, D = (tall ? 9.6 : 8.4) + S.kick * 0.9 + clamp(S.lon, -6, 6) * 0.05, Y = tall ? 4.3 : 3.5
-  if (S.mode === 'title') { A += calm ? 0.45 : 0.42 + Math.sin(S.t * 0.13) * 0.18; D *= 0.95; Y = tall ? 3.4 : 2.7 } if (S.mode === 'give' || S.mode === 'letter') A -= 0.24 * ss(0, 1.4, S.fly)
+  if (S.mode === 'title') { A += calm ? 0.45 : 0.42 + Math.sin(S.t * 0.13) * 0.18; D *= 0.95; Y = tall ? 3.4 : 2.7 } S.look += ((S.mode === 'give' || S.mode === 'letter' ? 1 : 0) - S.look) * (1 - Math.exp(-dt * 2.2)); A -= 0.24 * S.look
   const cx = S.x - Math.sin(A) * D, cz = S.z + Math.cos(A) * D, ty = y + Y; v1.set(cx, Math.max(ty, height(cx, cz) + 1.2), cz); if (S.t < 0.1 || cam.position.distanceTo(v1) > 14) cam.position.copy(v1); else { cam.position.x = v1.x; cam.position.z = v1.z; cam.position.y += (v1.y - cam.position.y) * (1 - Math.exp(-dt * 4)) }
   const f = tall ? 5 : 4.2; S.shake *= Math.exp(-dt * 5); const sh = calm ? 0 : S.shake * 0.10 + S.kick * 0.012
   cam.position.x += Math.sin(S.t * 61) * sh; cam.position.y += Math.sin(S.t * 73 + 1) * sh; cam.lookAt(S.x + Math.sin(A) * f, y + (tall ? 0.9 : 1.15), S.z - Math.cos(A) * f)
@@ -186,7 +189,10 @@ function pose(dt) {
   U.uBus.value = avg; sun.target.position.set(S.x - SUN.x * 1.2, y + 0.6, S.z - SUN.z * 1.2); sun.position.copy(sun.target.position).addScaledVector(SUN, 20)
 }
 function draw() { world.cull(S.z); R.setRenderTarget(rt); R.render(scene, cam); R.setRenderTarget(null); R.render(post, cam) }
-function step(dt) { S.t += dt; U.uT.value = S.t; if (S.mode === 'give') give(dt); if (S.mode !== 'load') drive(dt); pose(dt) }
+function step(dt) { S.t += dt; U.uT.value = S.t; if (S.mode === 'give') give(dt)
+  if (S.flag) { S.flag.t += dt; S.flag.b.flag.rotation.z = -1.5 * (1 - ss(0, 0.5, S.flag.t)); if (S.flag.t > 0.5) S.flag = null }
+  if (S.note > 0 && (S.note -= dt) <= 0) $('note').className = ''
+  if (S.mode !== 'load') drive(dt); pose(dt) }
 let last = 0, slow = 0, cnt = 0, before = 0, tuned = false
 function frame(t) {
   requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; if (document.hidden) return
@@ -214,7 +220,7 @@ c.addEventListener('contextmenu', e => e.preventDefault()); document.addEventLis
 
 try {
   setup(await load()); S.mode = 'title'; step(0.016); draw(); $('load').hidden = true; $('start').hidden = false
-  const h = window.claude?.hot, back = d => { if (d?.z < 0) { Object.assign(S, { x: d.x, z: d.z, a: d.a, stop: d.stop }); S.camA = S.a; boxes.forEach((b, i) => { if (i < d.stop) b.flag.rotation.z = 0 }); mail() } }
-  h?.snapshot?.(() => S.stop < STOPS.length && S.mode !== 'title' ? { x: S.x, z: S.z, a: S.a, stop: S.stop } : {}); h?.ready ? h.ready(back) : back(h?.data)
+  const h = window.claude?.hot, back = d => { if (d?.z < 0) { Object.assign(S, { x: d.x, z: d.z, a: d.a, stop: d.stop, time: d.time || 0 }); S.camA = S.a; boxes.forEach((b, i) => { if (i < d.stop) b.flag.rotation.z = 0 }); mail() } }
+  h?.snapshot?.(() => S.stop < STOPS.length && S.mode !== 'title' ? { x: S.x, z: S.z, a: S.a, stop: S.stop, time: S.time } : {}); h?.ready ? h.ready(back) : back(h?.data)
   requestAnimationFrame(t => { last = t; frame(t) })
 } catch (e) { console.error(e); $('load').textContent = '이 기기에서 숲을 그리지 못했습니다. 다른 브라우저에서 열어 주세요.' }

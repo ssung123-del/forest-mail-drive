@@ -20,8 +20,10 @@ button:focus-visible{outline:3px solid #ffd98a;outline-offset:3px}
 #title button{pointer-events:auto}
 h1{font:700 clamp(38px,9vw,64px)/1.1 "Gowun Batang",serif;margin:0;text-shadow:0 2px 26px #1d1406}
 p{margin:.5em auto;max-width:30ch;text-wrap:balance;word-break:keep-all;text-shadow:0 1px 10px #1d1406}
-#hud{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);width:210px;padding:8px 16px 11px;border-radius:14px;background:#2b2417b8;text-align:center;font-size:15px}
+#hud{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);width:234px;padding:8px 16px 11px;border-radius:14px;background:#2b2417b8;text-align:center;font-size:15px}
 #hud b{font-size:23px;margin-left:6px;font-variant-numeric:tabular-nums}
+#hud .row{display:flex;justify-content:space-between;align-items:baseline;white-space:nowrap}
+#note{position:fixed;left:50%;top:calc(88px + env(safe-area-inset-top));transform:translate(-50%,-10px);width:min(330px,calc(100vw - 112px));background:#fbf3dcf2;color:#3a2a1a;border-top:5px solid #b5231c;border-radius:4px;padding:8px 12px 10px;text-align:center;text-shadow:none;box-shadow:0 8px 26px #1a0f0666;opacity:0;transition:opacity .4s,transform .4s;pointer-events:none}#note.on{opacity:1;transform:translate(-50%,0)}#note small{font-size:13px;color:#7a5c3c}#note p{font:clamp(20px,5.4vw,23px)/1.25 "Nanum Pen Script",cursive;margin:2px auto 0;max-width:none;text-shadow:none;word-break:keep-all}#note.on~#say{top:calc(206px + env(safe-area-inset-top))}
 #bar{height:3px;border-radius:3px;background:#fdf6e344;margin-top:4px;overflow:hidden}#bar i{display:block;height:100%;background:#ffd98a;transform-origin:0 0}
 #side{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;gap:8px}
 #mute{width:48px;height:48px;background:#2b2417b8;display:grid;place-items:center;padding:0}
@@ -53,9 +55,10 @@ p{margin:.5em auto;max-width:30ch;text-wrap:balance;word-break:keep-all;text-sha
 <canvas id="c" aria-label="숲길을 달리는 우편 버스"></canvas>
 <div id="title"><div><h1>숲길 편지 배달</h1><p>아침 숲을 달려 우체통 세&nbsp;곳에 편지를 전해 주세요.</p></div>
 <div><button class="go" id="start" hidden>출발하기</button><p id="load" role="status">숲을 준비하고 있습니다</p></div></div>
-<div id="hud" hidden>우체통까지<b id="dist">0</b> m<div id="bar"><i></i></div></div>
+<div id="hud" hidden><div class="row"><span>시간<b id="time">0:00</b></span><span>우체통<b id="dist">0</b> m</span></div><div id="bar"><i></i></div></div>
 <div id="side" hidden><button id="mute" aria-label="소리 끄기"></button><div id="mail"></div></div>
 <div id="ctl" hidden><button id="brake" aria-label="브레이크, 누르고 있기"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="15" cy="15" r="8"/><path d="M4.5 7a13 13 0 000 16M25.500 7a13 13 0 010 16M15 10.500v5.500M15 19v.6" stroke-linecap="round"/></svg>브레이크</button><button id="boost" class="full" aria-label="부스터"><svg width="30" height="30" viewBox="0 0 30 30" fill="currentColor"><path d="M16.500 2L6 17h7l-1.500 11L23 12h-7.500z"/></svg>부스터</button><div id="dial" role="img" aria-label="속도계"></div></div>
+<div id="note" role="status"><small id="nt"></small><p id="np"></p></div>
 <div id="say" role="status"></div>
 <div id="hint" hidden><span>◀ 왼쪽 누르기</span><span>오른쪽 누르기 ▶</span></div>
 <div id="letter" hidden role="dialog" aria-modal="true" aria-labelledby="lt"><div class="paper"><small id="ln"></small><p id="lt"></p><div id="res"></div><button class="go" id="next"></button><div class="src">숲 재료 <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> · 3D 도구 <a href="https://www.blender.org" target="_blank" rel="noopener">Blender</a>, <a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a></div></div></div>
