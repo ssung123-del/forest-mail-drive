@@ -1,7 +1,7 @@
 // The mail truck's looks: paint that gathers mud, real glass, the cabin, the postman at the wheel and the lamps.
 import * as T from 'three'
-import { geo, lit, clamp } from './world.js?v=20fbf461'
-import { MOOD } from './mood.js?v=20fbf461'
+import { geo, lit, clamp } from './world.js?v=4e1b990a'
+import { MOOD } from './mood.js?v=4e1b990a'
 export const WR = 0.405
 const PX = -0.36
 export function truck(M, X, body, lamps) {

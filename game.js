@@ -1,17 +1,17 @@
 // Forest mail truck: loading, driving, deliveries, camera and the final picture.
 import * as T from 'three'
-import { build, geo, lit, U, SUN, LEN, roadX, roadA, side, height, waterAt, brook, clamp, ss } from './world.js?v=20fbf461'
-import { effects, PX } from './fx.js?v=20fbf461'
-import { course, ground, SOFT } from './crash.js?v=20fbf461'
-import { sound } from './sound.js?v=20fbf461'
-import { COURSE } from './course.js?v=20fbf461'
-import { mem, LETTERS, got, draw as letter, ghost } from './keep.js?v=20fbf461'
-import { animals } from './animal.js?v=20fbf461'
-import { moods, MOOD, byClock } from './mood.js?v=20fbf461'
-import { village, END } from './village.js?v=20fbf461'
-import { truck, WR } from './truck.js?v=20fbf461'
-import { look, softShadows, TONE } from './look.js?v=20fbf461'
-import { seat } from './seat.js?v=20fbf461'
+import { build, geo, lit, U, SUN, LEN, roadX, roadA, side, height, waterAt, brook, clamp, ss } from './world.js?v=4e1b990a'
+import { effects, PX } from './fx.js?v=4e1b990a'
+import { course, ground, SOFT } from './crash.js?v=4e1b990a'
+import { sound } from './sound.js?v=4e1b990a'
+import { COURSE } from './course.js?v=4e1b990a'
+import { mem, LETTERS, got, draw as letter, ghost } from './keep.js?v=4e1b990a'
+import { animals } from './animal.js?v=4e1b990a'
+import { moods, MOOD, byClock } from './mood.js?v=4e1b990a'
+import { village, END } from './village.js?v=4e1b990a'
+import { truck, WR } from './truck.js?v=4e1b990a'
+import { look, softShadows, TONE } from './look.js?v=4e1b990a'
+import { seat } from './seat.js?v=4e1b990a'
 const $ = i => document.getElementById(i), calm = matchMedia('(prefers-reduced-motion:reduce)').matches
 const STOPS = [150, 330, 520]
 const S = { home: 0, hc: 0, mud: 0.1, wave: 0, park: 0, last: null, res: '', mode: 'load', x: 0, z: 0, a: 0, v: 0, st: 0, stop: 0, t: 0, fly: 0, key: 0, touch: new Map(), spin: 0, camA: 0,
@@ -26,8 +26,8 @@ async function load() {
   const names = ['dirt_d.jpg', 'dirt_n.jpg', 'turf.jpg', 'turf_n.jpg', 'bark_d.jpg', 'bark_n.jpg', 'rock_d.jpg', 'rock_n.jpg', 'log_d.jpg', 'log_n.jpg', 'obs_d.jpg', 'obs_n.jpg', 'bus_c.jpg', 'bus_m.jpg', 'cob_d.jpg', 'cob_n.jpg', 'light.webp', 'env.png', 'fox.jpg', 'clump.webp', 'frond.webp', 'leather_d.jpg', 'leather_n.jpg'], X = {}
   let n = 0; const tick = () => $('load').textContent = `숲을 준비하고 있습니다 ${Math.round(++n / (names.length + 1) * 100)}%`
   const tl = new T.TextureLoader()
-  const [M] = await Promise.all([fetch('models.json?v=20fbf461').then(r => { if (!r.ok) throw Error('models'); return r.json() }).then(m => (tick(), m)),
-    ...names.map(async f => { const t = await tl.loadAsync('tex/' + f + '?v=20fbf461'), k = f.split('.')[0]; if (!/_n$|_m$|light|env/.test(k)) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = /dirt|turf|bus|cob/.test(k) ? 8 : 4; if (/light|env/.test(k)) { t.generateMipmaps = false; t.minFilter = T.LinearFilter } X[k] = t; tick() })])
+  const [M] = await Promise.all([fetch('models.json?v=4e1b990a').then(r => { if (!r.ok) throw Error('models'); return r.json() }).then(m => (tick(), m)),
+    ...names.map(async f => { const t = await tl.loadAsync('tex/' + f + '?v=4e1b990a'), k = f.split('.')[0]; if (!/_n$|_m$|light|env/.test(k)) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = /dirt|turf|bus|cob/.test(k) ? 8 : 4; if (/light|env/.test(k)) { t.generateMipmaps = false; t.minFilter = T.LinearFilter } X[k] = t; tick() })])
   return [M, X]
 }
 function part(o) { const e = o.mat.e, m = new T.MeshStandardMaterial({ metalness: o.mat.m, roughness: o.mat.r, envMapIntensity: 1.5 }); m.color.setRGB(...o.mat.c); if (e) m.emissive.setRGB(...e).multiplyScalar(1.6); const q = new T.Mesh(geo(o), lit(m, { kind: 'bus', root: 'bus', key: 'part' })); q.receiveShadow = true; q.castShadow = true; return q }
@@ -161,7 +161,7 @@ function shut() { $('book').hidden = true; count(); back?.focus?.({ preventScrol
 $('book').onclick = e => { const b = e.target.closest('button'); if (b?.dataset.i) book(+b.dataset.i); else if (b || e.target === $('book')) shut() }
 $('book').addEventListener('keydown', e => { if (e.key === 'Escape') shut(); e.stopPropagation() })
 const count = () => { for (const b of document.querySelectorAll('.box')) b.innerHTML = `${ENV}편지함 ${got().length}/${LETTERS.length}` }
-const today_ = () => { const [, m, d] = COURSE.day.split('-'); $('day').textContent = `${+m}월 ${+d}일의 길` }
+const today_ = () => { const [, m, d] = COURSE.day.split('-'); $('day').textContent = `${+m}월 ${+d}일의 길${MOOD[sky?.now] ? ' · ' + MOOD[sky.now].name : ''}` }
 function give(dt) {
   const f0 = S.fly; S.fly += dt; const b = boxes[S.stop], t = clamp((S.fly - 0.35) / 1.15, 0, 1); env.visible = S.fly > 0.35 && t < 1
   v1.set(...(chair.on ? [0.05, 1.3, -0.75] : [0.1, 2.55, 0.2])).applyMatrix4(bus.matrixWorld); v2.set(-0.32, 1.2, 0).applyMatrix4(b.g.matrixWorld); env.position.lerpVectors(v1, v2, t); env.position.y += Math.sin(t * Math.PI) * 1.3; env.rotation.set(t * 5, t * 7, 0.4)
@@ -281,8 +281,11 @@ function frame(t) {
 }
 function go() { document.activeElement?.blur(); sound.start(); chair.load(); S.mode = 'drive'; $('title').hidden = $('letter').hidden = true; $('hud').hidden = $('side').hidden = $('ctl').hidden = $('eye').hidden = false; if (!S.stop) { $('hint').hidden = false; $('hint').style.opacity = 1; setTimeout(() => $('hint').style.opacity = 0, 5000) } }
 $('start').onclick = go
-async function when(k) { await sky.set(k); way.relay(); town.mood(k); sound.music(k); sound.night = k === 'night'; for (const b of document.querySelectorAll('.when button')) b.setAttribute('aria-pressed', b.dataset.k === k) }
-for (const e of document.querySelectorAll('.when')) { e.innerHTML = Object.entries(MOOD).map(([k, m]) => `<button data-k="${k}">${m.name}</button>`).join(''); e.onclick = v => { const b = v.target.closest('button'); if (b) when(b.dataset.k).catch(console.error) } }
+async function when(k) { await sky.set(k); way.relay(); town.mood(k); sound.music(k); sound.night = k === 'night'; today_() }
+// The forest keeps the player's own hour. It never changes under a drive, only on the title or once the round is over.
+let turning = false
+async function clock_() { if (turning || document.hidden || !['title', 'letter'].includes(S.mode) && !S.tour) return; const k = byClock(); if (k === sky.now) return; turning = true; try { await when(k) } catch (e) { console.error(e) } turning = false }
+setInterval(clock_, 15000); document.addEventListener('visibilitychange', clock_)
 for (const b of document.querySelectorAll('.box')) b.onclick = () => book()
 $('next').onclick = () => { if (S.stop === STOPS.length) reset(); sound.again(); go() }
 const skip = () => { if (S.tour || S.mode === 'home' && S.home > 1.2) card() }; $('skip').onclick = skip
