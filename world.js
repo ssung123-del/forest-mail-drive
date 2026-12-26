@@ -1,7 +1,7 @@
 // The road, the ground and everything that grows on it.
 import * as T from 'three'
-import { COURSE } from './course.js?v=b2df705f'
-import { glowAt } from './village.js?v=b2df705f'
+import { COURSE } from './course.js?v=45aee800'
+import { glowAt } from './village.js?v=45aee800'
 export const LEN = 640, CH = 40
 export const SUN = new T.Vector3(-0.62, 0.60, -0.50).normalize()
 const mix = (a, b, t) => a + (b - a) * t
@@ -31,6 +31,9 @@ export const puddles = () => PUD.map(p => { const x = roadX(-p.s) + p.d / Math.c
 export const inPuddle = (p, x, z) => 1 - ss(0.7, 1.25, pr2(p, x, z))
 export function waterAt(x, z) { for (const p of PUD) if (Math.abs(z + p.s) < 4 && pr2(p, x, z) < 1.1) return p.y ??= puddles().find(q => q.s === p.s).y
   const i = nearest(z); if (i < 0) return -99; const s = STREAMS[i], u = x - streamX[i]; return Math.abs(z - streamZ(u, s)) < 5 + 0.05 * Math.abs(u) ? level(u, s) : -99 }
+// How deep the water is where it can actually be seen: the same edge the surface is drawn with.
+export function depthAt(x, z, g) { for (const p of PUD) if (Math.abs(z + p.s) < 4 && pr2(p, x, z) < 1.25) { const e = inPuddle(p, x, z); p.y ??= puddles().find(q => q.s === p.s).y; return (p.y - g) * e - 0.02 * (1 - e) }
+  const w = waterAt(x, z); return w > -90 ? w - g : 0 }
 export function brook(x, z) { const i = nearest(z); return i < 0 ? 99 : Math.abs(z - streamZ(x - streamX[i], STREAMS[i])) }
 export function height(x, z) {
   let h = land(x, z)

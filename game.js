@@ -1,17 +1,17 @@
 // Forest mail truck: loading, driving, deliveries, camera and the final picture.
 import * as T from 'three'
-import { build, geo, lit, U, SUN, LEN, roadX, roadA, side, height, waterAt, brook, clamp, ss } from './world.js?v=b2df705f'
-import { effects, PX } from './fx.js?v=b2df705f'
-import { course, ground, SOFT } from './crash.js?v=b2df705f'
-import { sound } from './sound.js?v=b2df705f'
-import { COURSE } from './course.js?v=b2df705f'
-import { mem, LETTERS, got, draw as letter, ghost } from './keep.js?v=b2df705f'
-import { animals } from './animal.js?v=b2df705f'
-import { moods, MOOD, byClock } from './mood.js?v=b2df705f'
-import { village, END } from './village.js?v=b2df705f'
-import { truck, WR } from './truck.js?v=b2df705f'
-import { look, softShadows, TONE } from './look.js?v=b2df705f'
-import { seat } from './seat.js?v=b2df705f'
+import { build, geo, lit, U, SUN, LEN, roadX, roadA, side, height, waterAt, depthAt, brook, clamp, ss } from './world.js?v=45aee800'
+import { effects, PX } from './fx.js?v=45aee800'
+import { course, ground, SOFT } from './crash.js?v=45aee800'
+import { sound } from './sound.js?v=45aee800'
+import { COURSE } from './course.js?v=45aee800'
+import { mem, LETTERS, got, draw as letter, ghost } from './keep.js?v=45aee800'
+import { animals } from './animal.js?v=45aee800'
+import { moods, MOOD, byClock } from './mood.js?v=45aee800'
+import { village, END } from './village.js?v=45aee800'
+import { truck, WR } from './truck.js?v=45aee800'
+import { look, softShadows, TONE } from './look.js?v=45aee800'
+import { seat } from './seat.js?v=45aee800'
 const $ = i => document.getElementById(i), calm = matchMedia('(prefers-reduced-motion:reduce)').matches
 const STOPS = [150, 330, 520]
 const S = { home: 0, hc: 0, mud: 0.1, wave: 0, park: 0, last: null, res: '', mode: 'load', x: 0, z: 0, a: 0, v: 0, st: 0, stop: 0, t: 0, fly: 0, key: 0, touch: new Map(), spin: 0, camA: 0,
@@ -26,8 +26,8 @@ async function load() {
   const names = ['dirt_d.jpg', 'dirt_n.jpg', 'turf.jpg', 'turf_n.jpg', 'bark_d.jpg', 'bark_n.jpg', 'rock_d.jpg', 'rock_n.jpg', 'log_d.jpg', 'log_n.jpg', 'obs_d.jpg', 'obs_n.jpg', 'bus_c.jpg', 'bus_m.jpg', 'cob_d.jpg', 'cob_n.jpg', 'light.webp', 'env.png', 'fox.jpg', 'clump.webp', 'frond.webp', 'leather_d.jpg', 'leather_n.jpg'], X = {}
   let n = 0; const tick = () => $('load').textContent = `숲을 준비하고 있습니다 ${Math.round(++n / (names.length + 1) * 100)}%`
   const tl = new T.TextureLoader()
-  const [M] = await Promise.all([fetch('models.json?v=b2df705f').then(r => { if (!r.ok) throw Error('models'); return r.json() }).then(m => (tick(), m)),
-    ...names.map(async f => { const t = await tl.loadAsync('tex/' + f + '?v=b2df705f'), k = f.split('.')[0]; if (!/_n$|_m$|light|env/.test(k)) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = /dirt|turf|bus|cob/.test(k) ? 8 : 4; if (/light|env/.test(k)) { t.generateMipmaps = false; t.minFilter = T.LinearFilter } X[k] = t; tick() })])
+  const [M] = await Promise.all([fetch('models.json?v=45aee800').then(r => { if (!r.ok) throw Error('models'); return r.json() }).then(m => (tick(), m)),
+    ...names.map(async f => { const t = await tl.loadAsync('tex/' + f + '?v=45aee800'), k = f.split('.')[0]; if (!/_n$|_m$|light|env/.test(k)) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = /dirt|turf|bus|cob/.test(k) ? 8 : 4; if (/light|env/.test(k)) { t.generateMipmaps = false; t.minFilter = T.LinearFilter } X[k] = t; tick() })])
   return [M, X]
 }
 function part(o) { const e = o.mat.e, m = new T.MeshStandardMaterial({ metalness: o.mat.m, roughness: o.mat.r, envMapIntensity: 1.5 }); m.color.setRGB(...o.mat.c); if (e) m.emissive.setRGB(...e).multiplyScalar(1.6); const q = new T.Mesh(geo(o), lit(m, { kind: 'bus', root: 'bus', key: 'part' })); q.receiveShadow = true; q.castShadow = true; return q }
@@ -68,9 +68,11 @@ function setup([M, X]) {
   addEventListener('resize', size); size(); reset()
 }
 let tall = false, snap = false
-function size() { const w = innerWidth, h = innerHeight; tall = h > w; const p = Math.min(devicePixelRatio, 2) * ratio; R.setPixelRatio(p); R.setSize(w, h, false); rt.setSize(Math.round(w * p), Math.round(h * p)); finish.size(); post.material.uniforms.px.value.set(w, h); cam.aspect = w / h; lens() }
+// On a big sharp screen every pixel costs as much as on a phone and can be told apart far less.
+const MAXPX = 3.4e6
+function size() { const w = innerWidth, h = innerHeight; tall = h > w; const p = Math.min(devicePixelRatio, 2, Math.max(1, Math.sqrt(MAXPX / (w * h)))) * ratio; R.setPixelRatio(p); R.setSize(w, h, false); rt.setSize(Math.round(w * p), Math.round(h * p)); finish.size(); post.material.uniforms.px.value.set(w, h); cam.aspect = w / h; lens() }
 function lens() { cam.fov = chair.on ? finish.L.view.wide + (tall ? 14 : 0) + (calm ? 0 : 6 * S.kick) : (tall ? 56 : 42) + (calm ? 0 : 10 * S.kick); cam.updateProjectionMatrix(); PX.value = rt.height / 2 / Math.tan(cam.fov * Math.PI / 360) }
-function reset() { S.tour = false; S.pan = S.sv = S.yr = 0; chair?.front.clear(); Object.assign(S, { x: roadX(0), z: 0, a: roadA(0), v: 0, st: 0, stop: 0, fly: 0, va: roadA(0), h: null, vY: 0, P: 0, vP: 0, R: 0, vR: 0, charge: 1, burst: false, brake: false, kick: 0, drip: 0, wet: 0, kx: 0, kz: 0, time: 0, said: '', look: 0, flag: null, note: 0, lose: 0, say: null, packs: 5, leapT: 0, leapt: -1, j0: null, jump: 0, far: 0, dry: true, pop: 0 }); packs.forEach(m => m.visible = true); packed(); $('pop').className = $('pk').className = ''; $('note').className = ''; env.visible = false; fx.clear(); way.reset(); S.splits = []; S.seen = []; rival.load(COURSE.day); rival.reset(); zoo.reset(); S.fox = 0; S.foxy = ''; Object.assign(S, { home: 0, hc: 0, mud: 0.1, wave: 0, park: 0, last: null }); $('skip').hidden = true; today_(); count(); $('say').className = ''; S.camA = S.a; for (const b of boxes) b.flag.rotation.z = -1.5; mail() }
+function reset() { S.tour = false; S.dip = [9, 9, 9, 9]; S.pane = null; S.pan = S.sv = S.yr = 0; chair?.front.clear(); Object.assign(S, { x: roadX(0), z: 0, a: roadA(0), v: 0, st: 0, stop: 0, fly: 0, va: roadA(0), h: null, vY: 0, P: 0, vP: 0, R: 0, vR: 0, charge: 1, burst: false, brake: false, kick: 0, drip: 0, wet: 0, kx: 0, kz: 0, time: 0, said: '', look: 0, flag: null, note: 0, lose: 0, say: null, packs: 5, leapT: 0, leapt: -1, j0: null, jump: 0, far: 0, dry: true, pop: 0 }); packs.forEach(m => m.visible = true); packed(); $('pop').className = $('pk').className = ''; $('note').className = ''; env.visible = false; fx.clear(); way.reset(); S.splits = []; S.seen = []; rival.load(COURSE.day); rival.reset(); zoo.reset(); S.fox = 0; S.foxy = ''; Object.assign(S, { home: 0, hc: 0, mud: 0.1, wave: 0, park: 0, last: null }); $('skip').hidden = true; today_(); count(); $('say').className = ''; S.camA = S.a; for (const b of boxes) b.flag.rotation.z = -1.5; mail() }
 const mail = () => [...$('mail').children].forEach((e, i) => e.classList.toggle('on', i < S.stop))
 
 const BOX = '<svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 6l10-4 10 4v10l-10 4-10-4zM2 6l10 4 10-4M12 10v10"/></svg>'
@@ -204,6 +206,12 @@ function springs(dt, H) {
   if (touch && flew > 0.09 && S.mode === 'drive') { const p = Math.min(1, flew * 3); sound.thump(p); S.shake = Math.max(S.shake, p * 0.8); return [ay, p] }
   return [ay, 0]
 }
+// A wheel goes in: a sheet of water off that tyre, out to its side and up. It leaves the tyre a little faster than the
+// truck runs, so from the seat it rises beside the bonnet before it comes back at the glass.
+function plunge(x, w, z, sd, back, s, c, bx, bz) {
+  const p = Math.min(1, S.v / 11) * (back ? 0.6 : 1)
+  for (let n = 0; n < 75 * p; n++) { const o = rnd(0.5, 4.2) * p * (n % 5 ? sd : -sd * 0.5), f = rnd(0.35, back ? 0.8 : 1.3) * S.v, l = rnd(-0.12, 0.2); fx.splash(x + s * l + c * sd * 0.12, w + 0.03, z - c * l + s * sd * 0.12, c * o - bx * f, rnd(1.5, 5.6) * p, s * o - bz * f, 1); if (n % 6 === 0) fx.spray(x + s * l + c * sd * 0.18, w + 0.08, z - c * l + s * sd * 0.18, c * o * 0.6 - bx * f * 0.75, rnd(1.5, 3.8) * p, s * o * 0.6 - bz * f * 0.75, 1) }
+}
 function pose(dt) {
   const s = Math.sin(S.a), c = Math.cos(S.a), X4 = CF.map((f, i) => S.x + s * f + c * CR[i]), Z4 = CF.map((f, i) => S.z - c * f + s * CR[i]), H = X4.map((x, i) => ground(x, Z4[i]))
   if (!S.h) { S.Y = (H[0] + H[1] + H[2] + H[3]) / 4; S.P = (H[0] + H[1] - H[2] - H[3]) / 4 / 1.13; S.R = (H[0] + H[2] - H[1] - H[3]) / 4 / 0.8; S.cy = S.Y }
@@ -221,10 +229,13 @@ function pose(dt) {
   { const w = waterAt(S.x, S.z) > -90, deep = S.wet > 0.2 && brook(S.x, S.z) < 6; S.mud = clamp(S.mud + dt * (deep ? -0.30 * S.wet : w && S.wet > 0.2 ? 0.45 : S.mode === 'drive' ? S.v / 8.6 * (Math.abs(S.side0) > 2.4 ? 0.035 : 0.009) + (S.kick > 0.5 ? 0.02 : 0) : 0), 0.08, 0.62)
     S.wave = S.mode === 'give' && S.fly > 0.3 || S.home > 0 && S.hc > 0.55 ? 1 : 0; const near = S.mode === 'drive' && (STOPS[S.stop] ?? 1e9) + S.z < 26 || S.mode === 'give'; car.step(dt, S, { stop: S.mode !== 'title' && (S.brake || S.lon < -1.6 && S.v > 0.3 || S.mode === 'give' || S.home > 0 && S.v < 0.3), blink: near, look: S.home > 0 ? S.hc * 1.05 : near ? -0.5 : zoo.active ? 0 : null, mood: sky.now }) }
   // What the wheels throw up
-  let wet = 0; const bx = -Math.sin(S.va), bz = Math.cos(S.va), slip = Math.abs(wrapA(S.a - S.va)), chance = p => Math.random() < p * dt
+  let wet = 0, wx = 0, wz = 0; for (let i = 0; i < 4; i++) S.dip[i] += dt; const bx = -Math.sin(S.va), bz = Math.cos(S.va), slip = Math.abs(wrapA(S.a - S.va)), chance = p => Math.random() < p * dt
   if (S.mode !== 'load') for (let i = 0; i < 4; i++) {
-    const x = X4[i], z = Z4[i], g = H[i], w = waterAt(x, z), dp = S.Y + S.P * CF[i] - S.R * CR[i] < w + 0.1 ? w - g : 0, back = i > 1, sd = Math.sign(CR[i])
-    if (dp > 0.02) { wet += 0.25
+    // Only a tyre that is really down in water that can be seen throws any of it.
+    const x = X4[i], z = Z4[i], g = H[i], low = S.Y + S.P * CF[i] - S.R * CR[i], sole = low + clamp(g - low, -0.13, 0.14), w = waterAt(x, z), dp = w > -90 && sole < w ? depthAt(x, z, g) : 0, back = i > 1, sd = Math.sign(CR[i])
+    if (dp > 0.014) { wet += 0.25; wx += x; wz += z
+      if (S.dip[i] > 0.5 && S.v > 2) plunge(x, w, z, sd, back, s, c, bx, bz)
+      S.dip[i] = 0
       if (S.v > 0.8) { let n = S.v * (back ? 9 : 16) * dt * (1 + S.kick); for (n += Math.random(); n >= 1; n--) { const o = rnd(0.5, 2.6) * Math.min(1.5, S.v / 7), f = rnd(-0.1, 0.55) * S.v; fx.splash(x + c * sd * 0.15, w + 0.03, z + s * sd * 0.15, c * sd * o - bx * f, rnd(1, 3.9) * Math.min(1.35, S.v / 7), s * sd * o - bz * f, 1); if (Math.random() < 0.26) fx.spray(x + c * sd * 0.2, w + 0.1, z + s * sd * 0.2, c * sd * o * 0.8 - bx * f * 0.6, rnd(0.8, 2.2), s * sd * o * 0.8 - bz * f * 0.6, Math.min(1, S.v / 7)) } }
     } else if (S.air < 0.02 && back) {
       const k = clamp(S.v / 9, 0, 1.5) * (1 - 0.97 * ss(568, 577, -S.z)) * (S.drip > 0.3 ? 0.25 : 1), hard = S.burst || S.brake && S.v > 1.5 ? 1.7 : 1 + slip * 4
@@ -234,14 +245,14 @@ function pose(dt) {
     } else if (S.brake && S.v > 2 && !back && chance(12)) fx.dust(x, g + 0.1, z, -bx * S.v * 0.4, -bz * S.v * 0.4, 0.7)
     if (land) for (let n = 0; n < 5; n++) fx.dust(x, g + 0.08, z, c * sd * rnd(0.6, 1.8), s * sd * rnd(0.6, 1.8), 0.9 * land, 0.4)
   }
-  if (wet > 0.2 && S.wet < 0.05 && S.v > 2.5) { const p = Math.min(1, S.v / 11); sound.splash(p); S.shake = Math.max(S.shake, 0.55 * p); S.v *= 1 - 0.16 * p; const brk = [78, 236, 428].some(b => Math.abs(-S.z - b) < 9)
-    if (chair.on) { chair.front.water((brk ? 0.95 : 0.5) * p); if (!brk) { chair.front.muck(p, Math.round(34 * p)); sound.muck(p) }
-      for (let n = 0; n < 60 * p; n++) { const e = rnd(-1, 1), w = waterAt(X4[0], Z4[0]), f = S.v * rnd(0.75, 1.15); fx.splash(S.x + s * 2.1 + c * e, w + 0.1, S.z - c * 2.1 + s * e, c * e * 1.6 - bx * f, rnd(3.2, 6.2) * p, s * e * 1.6 - bz * f, 1); if (n % 5 === 0) fx.spray(S.x + s * 2.2 + c * e, w + 0.3, S.z - c * 2.2 + s * e, c * e - bx * f * 0.9, rnd(2.4, 4.4) * p, s * e - bz * f * 0.9, 1) } }
-    for (let n = 0; n < 120 * p; n++) { const q = n % 2 ? 1 : -1, w = waterAt(X4[0], Z4[0]), o = rnd(0.6, 4.2) * p, f = rnd(0.2, 0.9) * S.v; fx.splash(S.x + s * 1.4 + c * q * rnd(0.3, 1), w + 0.05, S.z - c * 1.4 + s * q * rnd(0.3, 1), c * q * o - bx * f, rnd(1.5, 5.4) * p, s * q * o - bz * f, 1); if (n % 6 === 0) fx.spray(S.x + s * 1.6 + c * q * 0.8, w + 0.2, S.z - c * 1.6 + s * q * 0.8, c * q * o * 0.6 - bx * f * 0.7, rnd(1.5, 3.4) * p, s * q * o * 0.6 - bz * f * 0.7, 1) } }
+  // The first wheel in: the jolt and the sound come at once, the glass only when the water has flown that far.
+  if (wet > 0.2 && S.wet < 0.05 && S.v > 2.5) { const p = Math.min(1, S.v / 11); sound.splash(p); S.shake = Math.max(S.shake, 0.55 * p); S.v *= 1 - 0.16 * p; if (chair.on) S.pane = { t: 0.24, p, brk: brook(S.x, S.z) < 9 } }
+  if (S.pane && (S.pane.t -= dt) <= 0) { const { p, brk } = S.pane; S.pane = null; if (chair.on) { chair.front.water((brk ? 0.95 : 0.5) * p); if (!brk) { chair.front.muck(p, Math.round(34 * p)); sound.muck(p) } } }
   if (chair.on && S.mode === 'drive' && S.v > 4 && S.air < 0.05 && !wet && chance((S.burst ? 2.6 : 0.3 + S.drip * 1.6) + slip * 5)) { chair.front.muck(S.burst ? 0.35 : 0.18, 1); if (Math.random() < 0.5) sound.muck(0.35) }
-  if (chair.on && wet && S.v > 3 && chance(9)) chair.front.water(0.05)
+  if (chair.on && wet && !S.pane && S.v > 3 && chance(9)) chair.front.water(0.05)
   S.wet += (wet - S.wet) * (1 - Math.exp(-dt * 14)); S.drip = wet ? 1 : Math.max(0, S.drip - dt / 3.5)
-  U.uWake.value.set(S.x, S.z, S.wet * Math.min(1, S.v / 5), 0)
+  if (wet) { S.wkx = wx / wet / 4; S.wkz = wz / wet / 4 }
+  U.uWake.value.set(S.wkx ?? S.x, S.wkz ?? S.z, S.wet * Math.min(1, S.v / 5), 0)
   if (S.mode !== 'load') fx.track([2, 3].map(i => [X4[i], Z4[i], S.air > 0 || waterAt(X4[i], Z4[i]) > H[i] || -S.z > 574 ? 0 : 0.34 + 0.4 * S.drip + (S.brake ? 0.25 : 0)]), S.a, S.v * dt)
   if (S.kick > 0.05 || S.v < 3 && chance(6)) { v1.set(-0.5, 0.33, 2.02).applyMatrix4(bus.matrixWorld); if (S.burst) { fx.fire(v1.x, v1.y, v1.z, bx * -S.v * 0.6, bz * -S.v * 0.6); fx.fire(v1.x + bx * 0.15, v1.y, v1.z + bz * 0.15, -bx * S.v * 0.5, -bz * S.v * 0.5) } else fx.smoke(v1.x, v1.y, v1.z, bx * 0.6, bz * 0.6) }
   fx.step(dt)
@@ -274,19 +285,36 @@ function step(dt) { S.t += dt; U.uT.value = S.t; if (S.mode === 'give') give(dt)
   if (S.pop > 0 && (S.pop -= dt) <= 0) $('pop').className = ''
   if (S.note > 0 && (S.note -= dt) <= 0) $('note').className = ''
   if (S.mode !== 'load') drive(dt); pose(dt); rival.step(S, dt, S.mode === 'drive') }
-let last = 0, slow = 0, cnt = 0, before = 0, tuned = false, spare = 0
+// Everything that is hidden now but will be met on the way is shown to the graphics chip once, so that nothing has to be prepared under way.
+async function warm() {
+  const p = new T.Mesh(packs[0].geometry, strewn); p.castShadow = p.receiveShadow = true; p.visible = false; scene.add(p) // a parcel that has fallen off
+  const show = f => { const o_ = []; scene.traverse(o => { o_.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false }); R.setRenderTarget(rt); try { return f() } finally { R.setRenderTarget(null); for (const [o, v, c] of o_) { o.visible = v; o.frustumCulled = c } } }
+  try { await show(() => R.compileAsync(scene, cam)); show(() => R.render(scene, cam)) } catch (e) { console.warn('warm', e) }
+  scene.remove(p)
+}
+let last = 0, spare = 0, base = 1, half = false, fixed = false, prior = null; const seen_ = []
 function frame(t) {
-  requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; if (document.hidden) return
+  requestAnimationFrame(frame); const raw = (t - last) / 1000
+  // An even 60 a second looks smoother than 120 with gaps, so a fast screen that cannot be kept filled gets every other frame.
+  if (half && raw < base * 1.5) return
+  last = t; if (document.hidden) return
   // A slow phone gets two short steps instead of one long one, so nothing can be driven through.
-  { const d = clamp(raw, 0.001, 0.05); if (d > 0.034) step(d / 2); step(d > 0.034 ? d / 2 : d) } draw()
-  // If the phone cannot keep up, draw fewer pixels instead of dropping frames.
-  if (raw < 0.2 && !tuned && ++cnt > 20) { slow += raw; if (cnt === 65) { const ms = slow / 45
-    // First give up the occlusion; only if that is not enough, draw fewer pixels.
-    if (spare === 0 && ms > 0.0235 && finish.L.ao.on && finish.save(true)) { spare = 1; before = ms; slow = cnt = 0; return }
-    if (spare === 1) { spare = 2; if (ms > before * 0.93) finish.save(false); before = 0; if (ms <= 0.0235) { slow = cnt = 0; return } }
-    if (before && ms > before * 0.93) { ratio = Math.min(1, ratio / 0.8); size(); tuned = true } // no gain: the screen itself is capped, keep it sharp
-    else if (ms > 0.0235 && ratio > 0.5) { before = ms; ratio *= 0.8; size() } else before = 0
-    slow = cnt = 0 } }
+  { const d = clamp(raw, 0.001, 0.05); if (d > 0.034) step(d / 2); step(d > 0.034 ? d / 2 : d) } draw(); pace(raw)
+}
+// Watches for dropped frames and gives something up until they stop: first every other frame of a fast screen, then the occlusion, then pixels.
+// Whatever turns out not to help is given back.
+function pace(raw) {
+  if (fixed) return; if (raw > 0.2) { seen_.length = 0; return } seen_.push(raw); if (seen_.length < 70) return
+  const v = seen_.splice(0).slice(10), ms = v.reduce((a, b) => a + b) / v.length; if (!half) base = Math.min(base, Math.max(1 / 165, [...v].sort((a, b) => a - b)[12]))
+  const aim = base * (half ? 2 : 1), miss = v.filter(r => r > aim * 1.4).length / v.length, bad = miss > 0.12 || ms > 0.0235
+  if (prior) { const p = prior; prior = null; if (ms > p.ms * 0.93 && miss > p.miss * 0.7) { if (p.next) p.next(); else p.undo(); return } }
+  if (!bad) return
+  if (!half && base < 0.0095) { half = true; return }
+  if (!spare && finish.L.ao.on && finish.save(true)) { spare = 1; prior = { ms, miss, undo() { spare = 2; finish.save(false) } }; return }
+  spare ||= 2; const was = ratio; if (ratio <= 0.5) return
+  const from = { ms, miss, undo() { ratio = was; size(); fixed = true } }, less = () => { ratio = Math.max(0.5, ratio * 0.75); size() }
+  // Frames only ever get faster in whole steps of the screen, so look one size further before calling it no gain. Then the screen itself is capped: keep it sharp.
+  less(); prior = { ...from, next: ratio > 0.5 ? () => { less(); prior = from } : null }
 }
 function go() { document.activeElement?.blur(); sound.start(); chair.load(); S.mode = 'drive'; $('title').hidden = $('letter').hidden = true; $('hud').hidden = $('side').hidden = $('ctl').hidden = $('eye').hidden = false; if (!S.stop) { $('hint').hidden = false; $('hint').style.opacity = 1; setTimeout(() => $('hint').style.opacity = 0, 5000) } }
 $('start').onclick = go
@@ -326,7 +354,7 @@ c.addEventListener('pointerdown', e => { press(e); try { c.setPointerCapture(e.p
 c.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('visibilitychange', () => sound.pause(document.hidden)); addEventListener('pointerdown', () => sound.wake(), { passive: true })
 
 try {
-  setup(await load()); await when(byClock()); town.load().catch(e => console.warn('village', e)); S.mode = 'title'; step(0.016); draw(); $('load').hidden = true; $('start').hidden = false
+  setup(await load()); await when(byClock()); await warm(); town.load().catch(e => console.warn('village', e)).then(() => chair.load()).then(warm); S.mode = 'title'; step(0.016); draw(); $('load').hidden = true; $('start').hidden = false
   const h = window.claude?.hot, back = d => { if (d?.z < 0) { Object.assign(S, { x: d.x, z: d.z, a: d.a, stop: d.stop, time: d.time || 0 }); S.camA = S.a; boxes.forEach((b, i) => { if (i < d.stop) b.flag.rotation.z = 0 }); mail() } }
   h?.snapshot?.(() => S.stop < STOPS.length && S.mode !== 'title' ? { x: S.x, z: S.z, a: S.a, stop: S.stop, time: S.time } : {}); h?.ready ? h.ready(back) : back(h?.data)
   requestAnimationFrame(t => { last = t; frame(t) })

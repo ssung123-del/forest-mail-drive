@@ -1,7 +1,7 @@
 // What stands or lies in the road: rocks and stumps that stop the bus, logs to creep over, barrels and crates that fly.
 import * as T from 'three'
-import { COURSE, roll, today } from './course.js?v=b2df705f'
-import { U, geo, lit, b64, side, roadX, roadA, height, waterAt, clamp, SUN } from './world.js?v=b2df705f'
+import { COURSE, roll, today } from './course.js?v=45aee800'
+import { U, geo, lit, b64, side, roadX, roadA, height, waterAt, clamp, SUN } from './world.js?v=45aee800'
 const at = (s, d) => { const z = -s; return [roadX(z) + d / Math.cos(roadA(z)), z] }, rnd = (a, b) => a + Math.random() * (b - a)
 const rocks = [], logs = [], newLog = s => { const [x, z] = at(s, 0), a = roadA(z); return { x, z, s, sin: Math.sin(a), cos: Math.cos(a), y: height(x, z) } }
 export const SOFT = 5.4, NEAR = 0.32, RB = 0.82, CIRC = [1.05, 0, -1.05]
