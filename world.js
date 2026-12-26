@@ -1,7 +1,7 @@
 // The road, the ground and everything that grows on it.
 import * as T from 'three'
-import { COURSE } from './course.js?v=4e1b990a'
-import { glowAt } from './village.js?v=4e1b990a'
+import { COURSE } from './course.js?v=b2df705f'
+import { glowAt } from './village.js?v=b2df705f'
 export const LEN = 640, CH = 40
 export const SUN = new T.Vector3(-0.62, 0.60, -0.50).normalize()
 const mix = (a, b, t) => a + (b - a) * t

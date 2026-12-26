@@ -1,7 +1,7 @@
 // The mail truck's looks: paint that gathers mud, real glass, the cabin, the postman at the wheel and the lamps.
 import * as T from 'three'
-import { geo, lit, clamp } from './world.js?v=4e1b990a'
-import { MOOD } from './mood.js?v=4e1b990a'
+import { geo, lit, clamp } from './world.js?v=b2df705f'
+import { MOOD } from './mood.js?v=b2df705f'
 export const WR = 0.405
 const PX = -0.36
 export function truck(M, X, body, lamps) {
@@ -37,7 +37,7 @@ export function truck(M, X, body, lamps) {
     step(dt, S, o) {
       clock += dt; uMud.value = S.mud; const m = MOOD[o.mood], lit_ = m.lit; uCab.value = { morning: 0.10, dusk: 0.55, night: 0.75 }[o.mood]
       br += ((o.stop ? 1 : 0) - br) * (1 - Math.exp(-dt * 25)); L.taillight.emissive.setRGB(...L.taillight.userData.e).multiplyScalar(lit_ * 0.22 + br * 6); halo.opacity = br * (o.mood === 'morning' ? 0.5 : 0.75); for (const h of halos) h.visible = br > 0.02; ph = o.blink ? ph + dt : 0; this.blinking = !!o.blink && ph % 0.72 < 0.4; L.ind_r.emissive.setRGB(1, 0.36, 0.02).multiplyScalar(o.blink && ph % 0.72 < 0.4 ? 3.2 : 0.14 * lit_)
-      wheel.rotation.y = spin.rotation.y = -S.st * (inn ? 0.6 : 1.5); w += (S.wave - w) * (1 - Math.exp(-dt * 6)); ring.updateMatrix()
+      wheel.rotation.y = spin.rotation.y = -S.st * (inn ? 0.6 : 1.5) + (S.v > 1 ? Math.sin(clock * 31) * Math.sin(clock * 7.3) * 0.006 * Math.min(1.6, S.v / 8) : 0); w += (S.wave - w) * (1 - Math.exp(-dt * 6)); ring.updateMatrix()
       const want = o.look ?? -S.st * 0.35; yaw += (want - yaw) * (1 - Math.exp(-dt * 5)); head.rotation.set(-0.05 + S.lon * 0.012 + w * 0.05, yaw + Math.sin(clock * 0.9) * 0.04, Math.sin(clock * 6.5) * 0.05 * w - S.lat * 0.012)
       // From the seat: gloves closed on the rim, and each sleeve runs to its own wrist.
       if (inn && this.hands) { arms.forEach((a, i) => { const q = -(a.s * 1.12 + S.st * 0.6), h = this.hands[i]; h.position.set(-Math.sin(q) * 0.19, 0, -Math.cos(q) * 0.19); h.rotation.y = q; h.updateMatrix(); a.h.set(0, 0.052, -0.092).applyMatrix4(h.matrix).applyMatrix4(ring.matrix); const z = a.at.z; a.at.z = -0.10; reach(a, a.h, [a.s * 0.9, -1, 0.25], 0.232); a.at.z = z; a.sleeve.position.copy(a.f.position); a.sleeve.quaternion.copy(a.f.quaternion) }); return }

@@ -1,4 +1,4 @@
-// Where the rocks, logs and barrels lie. They move every day; everyone gets the same road on the same day.
+// Where the rocks, crates and barrels lie. They move every day; everyone gets the same road on the same day.
 const seoul = () => new Date().toLocaleDateString('sv', { timeZone: 'Asia/Seoul' })
 export const today = () => new URLSearchParams(globalThis.location?.search || '').get('d') || seoul()
 export const COURSE = {
@@ -27,9 +27,11 @@ export function roll(day) {
         else { if (R() < 0.62 || run > 1) { q = -q; run = 0 } else run++; const mid = a === 343 && !rocks.some(r => r[2] === 0) && R() < 0.3, kd = kinds.pop(); rocks.push([kd, p, mid ? 0 : +(q * U(1.1, 1.75)).toFixed(2), SIZE[kd]]) } })
     })
   }
-  const far = p => rocks.every(r => Math.abs(r[1] - p) > 4.5) && logs.every(l => Math.abs(l - p) > 5) && Math.abs(wall - p) > 8, pile = (a, b) => { let p, n = 0; do p = U(a, b); while (!far(p) && ++n < 60); return p }
+  // Nothing solid lies right across the road: where a log once did, a barrel and a crate now leave one side open.
+  const spare = logs.splice(0).flatMap((p, i) => { const e = (Math.round(p * 10) + i) % 2 ? 1 : -1; return [['barrel', p, 1.0 * e], ['crate_b', p + 0.9, 1.75 * e]] })
+  const far = p => rocks.every(r => Math.abs(r[1] - p) > 4.5) && spare.every(l => Math.abs(l[1] - p) > 5) && Math.abs(wall - p) > 8, pile = (a, b) => { let p, n = 0; do p = U(a, b); while (!far(p) && ++n < 60); return p }
   const p1 = pile(20, 38), p2 = pile(95, 131), p3 = pile(160, 194), p4 = pile(206, 226), g = () => R() < 0.5 ? -1 : 1, a = g(), b = g(), c = g(), d = g()
-  Object.assign(COURSE, { day, rocks, logs, wall, loose: [['crate_a', p1, 1.3 * a], ['crate_b', p1 + 1.2, 1.6 * a], ['barrel', p2, b], ['barrel', p2 + 1, 1.8 * b], ['barrel', p3, 1.3 * c], ['crate_a', p3 + 1, 0.7 * c], ['barrel', p3 + 1.2, 2 * c], ['crate_b', p4, 1.2 * d], ['crate_a', p4 + 1, 1.7 * d], ...[-1.7, -0.85, 0, 0.85, 1.7].map(e => ['barrel', wall, e])] })
+  Object.assign(COURSE, { day, rocks, logs, wall, loose: [['crate_a', p1, 1.3 * a], ['crate_b', p1 + 1.2, 1.6 * a], ['barrel', p2, b], ['barrel', p2 + 1, 1.8 * b], ['barrel', p3, 1.3 * c], ['crate_a', p3 + 1, 0.7 * c], ['barrel', p3 + 1.2, 2 * c], ['crate_b', p4, 1.2 * d], ['crate_a', p4 + 1, 1.7 * d], ...[-1.7, -0.85, 0, 0.85, 1.7].map(e => ['barrel', wall, e]), ...spare] })
   return true
 }
 roll(today())

@@ -30,6 +30,7 @@ export const sound = {
   again() { if (coda) { coda.stop(); coda = null; play(tune) } },
   ready() { if (A) tape('home_all').catch(() => {}) },
   splash(k) { whoosh('bandpass', 900, 2600, 0.5, 0.75, 0.55 * k); whoosh('lowpass', 420, 120, 0.7, 0.35, 0.5 * k) },
+  wipe() { whoosh('bandpass', 520, 980, 1.1, 0.42, 0.10) }, muck(k) { whoosh('lowpass', 900, 260, 0.8, 0.07, 0.3 * k) },
   thump(k) { if (!A) return; const t = A.currentTime, o = A.createOscillator(), g = A.createGain(); o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.16); g.gain.setValueAtTime(0.5 * k, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28); o.connect(g).connect(out); o.start(t); o.stop(t + 0.3); whoosh('bandpass', 2400, 1500, 3, 0.09, 0.22 * k) },
   nice(n) { if (!A) return; const k = 2 ** (Math.min(n - 1, 6) * 2 / 12), t = A.currentTime; [784, 1175].forEach((f, i) => tone(f * k, t + i * 0.07, 0.5, 0.10)) },
   yip(k) { if (A) [[620, 980], [700, 1120]].forEach(([a, b], i) => { const t = A.currentTime + i * 0.17, o = A.createOscillator(), g = A.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(a * k, t); o.frequency.exponentialRampToValueAtTime(b * k, t + 0.05); o.frequency.exponentialRampToValueAtTime(a * 0.8 * k, t + 0.13); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.13, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15); o.connect(g).connect(out); o.start(t); o.stop(t + 0.16) }) },
@@ -41,7 +42,7 @@ export const sound = {
   wake() { if (A && A.state !== 'running' && !document.hidden) A.resume?.() }
 }
 const BARS = { morning: 57.6, dusk: 57, night: 60 }
-const tape = n => songs[n] ||= fetch('snd/' + n + '.mp3?v=4e1b990a').then(r => { if (!r.ok) throw Error(n); return r.arrayBuffer() }).then(b => A.decodeAudioData(b)).catch(e => { delete songs[n]; throw e })
+const tape = n => songs[n] ||= fetch('snd/' + n + '.mp3?v=b2df705f').then(r => { if (!r.ok) throw Error(n); return r.arrayBuffer() }).then(b => A.decodeAudioData(b)).catch(e => { delete songs[n]; throw e })
 function hush(sec) { const l = layer; layer = null; song = ''; if (l) { l.all.gain.setTargetAtTime(0, A.currentTime, sec / 3); l.s.forEach(s => s.stop(A.currentTime + sec * 2)) } }
 async function play(k) {
   if (song === k) return; hush(1.5); song = k

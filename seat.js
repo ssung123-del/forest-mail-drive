@@ -1,8 +1,9 @@
 // The view from the driver's seat. The truck is driven open here: no roof, no pillars, no glass, so that the road stays wide and clear.
 import * as T from 'three'
-import { geo, lit } from './world.js?v=4e1b990a'
+import { screen } from './glass.js?v=b2df705f'
+import { geo, lit } from './world.js?v=b2df705f'
 const PX = -0.36, BELT = 1.235, W = 1024, H = 420
-export function seat({ body, car, X, big }) {
+export function seat({ body, car, X, big, sound }) {
   // The same models, less every triangle that would stand in the way. Only the index differs, so nothing is loaded twice.
   const open = (mesh, drop) => { const g = mesh.geometry, p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count, out = [], at = i => ix ? ix.getX(i) : i
     for (let i = 0; i < n; i += 3) { const t = [at(i), at(i + 1), at(i + 2)]; if (!drop(t.map(j => [p.getX(j), p.getY(j), p.getZ(j)]))) out.push(...t) }
@@ -27,7 +28,7 @@ open(car.cabin, t => top(t) > 1.3 || all(t, v => v[2] > -0.12 && v[1] > 0.99) ||
     const wheel = new T.Group(), hands = {}; car.spin.add(wheel); mine.push(wheel)
     for (const k in M) { const [p, n] = k.includes('_') ? k.split('_') : ['', k], [m, rep] = MAT[n], g = geo(M[k]), uv = g.attributes.uv; if (rep) for (let i = 0; i < uv.array.length; i++) uv.array[i] *= rep
       const o = new T.Mesh(g, m); o.receiveShadow = true; o.castShadow = ['paint', 'leather', 'grain'].includes(n)
-      if (p === 'w') wheel.add(o); else if (p === 's') { for (const a of car.arms) { const q = o.clone(); a.sleeve.add(q) } } else if (p) { (hands[p] ||= (() => { const h = new T.Group(); car.ring.add(h); mine.push(h); return h })()).add(o) } else room.add(o) }
+      if (p === 'w') wheel.add(o); else if (p === 'wa' || p === 'wb') front.blades[p === 'wa' ? 0 : 1].add(o); else if (p === 's') { for (const a of car.arms) { const q = o.clone(); a.sleeve.add(q) } } else if (p) { (hands[p] ||= (() => { const h = new T.Group(); car.ring.add(h); mine.push(h); return h })()).add(o) } else room.add(o) }
     car.hands = [hands.gl, hands.gr]; ready = true
   }
   let ready = false, asked = null
@@ -40,11 +41,7 @@ open(car.cabin, t => top(t) > 1.3 || all(t, v => v[2] > -0.12 && v[1] > 0.99) ||
     g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); const o = new T.Mesh(g, mm); o.position.set(...p); o.rotation.y = r; room.add(o)
   }
   pane(0.134, 0.182, 0.58, 0.98, 0, 1, [-0.9610, 1.365, -0.4835], 0.122); pane(0.134, 0.182, 0.02, 0.42, 0, 1, [0.9610, 1.365, -0.4835], -0.122); pane(0.182, 0.042, 0.04, 0.96, 0.28, 0.72, [0.018, 1.901, -0.5885], 0)
-  // Glass you only notice at its edges: a dark rim, a little dust in the corners outside the wipers' reach, a faint sheen.
-  const gm = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { k: { value: 1 } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `uniform float k;varying vec2 v;
-    float h(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-    void main(){vec2 e=min(v,1.-v);float rim=1.-smoothstep(.0,.016,min(e.x*1.8,e.y));vec2 p=vec2(v.x*1.9,v.y);float r=min(length(p-vec2(.52,-.04)),length(p-vec2(1.28,-.04)));float d=smoothstep(.80,.96,r)*(.4+.6*n(p*9.))*(.6+.4*n(p*60.))*.16;d+=smoothstep(.10,.0,min(e.x*1.8,e.y))*.07*n(p*24.);float s=smoothstep(.10,.0,abs(v.x+v.y*.35-.93))*.035+smoothstep(.04,.0,abs(v.x+v.y*.35-1.07))*.03;vec3 c=vec3(.62,.55,.42)*d*k+vec3(.9,.95,1.)*s*k;gl_FragColor=vec4(c*(1.-rim),max(rim*.92,d));}`, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor })
-  { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-0.71, 1.200, -0.800, 0.71, 1.200, -0.800, 0.66, 1.950, -0.640, -0.66, 1.950, -0.640], 3)); g.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); const o = new T.Mesh(g, gm); o.renderOrder = 6; o.frustumCulled = false; room.add(o) }
+  const front = screen(room, sound)
   const A0 = 0.75 * Math.PI, A1 = 2.25 * Math.PI, arc = (cx, cy, r, a, b, w, c) => { x.beginPath(); x.arc(cx, cy, r, a, b); x.lineWidth = w; x.strokeStyle = c; x.stroke() }
   const text = (s, px, py, size, c = '#fff3d6') => { x.font = `700 ${size}px "Gowun Dodum",sans-serif`; x.fillStyle = c; x.textAlign = 'center'; x.fillText(s, px, py) }
   const face = (cx, r) => { const cy = H / 2; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fillStyle = '#17140f'; x.fill(); arc(cx, cy, r - 4, 0, 7, 8, '#cfc6b0') }
@@ -64,20 +61,20 @@ open(car.cabin, t => top(t) > 1.3 || all(t, v => v[2] > -0.12 && v[1] > 0.99) ||
   const eye = new T.Vector3(), rot = new T.Euler(0, 0, 0, 'YXZ'); let yaw = 0, pit = 0, rol = 0, on = false
   return {
     get on() { return on },
-    get ready() { return ready },
+    get ready() { return ready }, front,
     mirror(R, scene, bus, sun, every) {
       if (!on || turn++ % every) return; const au = sun.shadow.autoUpdate; mc.position.set(0, 1.55, 0.6).applyMatrix4(bus.matrixWorld); rot.set(-0.06, -bus.rotation.y * -1 + Math.PI, 0); mc.quaternion.setFromEuler(rot); mc.updateMatrixWorld()
       bus.visible = false; sun.shadow.autoUpdate = false; R.setRenderTarget(mt); R.render(scene, mc); bus.visible = true; sun.shadow.autoUpdate = au; if (au) sun.shadow.needsUpdate = true
     },
-    load() { return asked ||= fetch('cockpit.json?v=4e1b990a').then(r => { if (!r.ok) throw Error('cockpit'); return r.json() }).then(build).catch(e => { asked = null; console.warn(e) }) },
+    load() { return asked ||= fetch('cockpit.json?v=b2df705f').then(r => { if (!r.ok) throw Error('cockpit'); return r.json() }).then(build).catch(e => { asked = null; console.warn(e) }) },
     set(v) { if (v === on) return; on = v; for (const [m, a, b] of swap) m.geometry = v ? b : a; car.inside(v); pod.visible = room.visible = v; for (const m of mine) m.visible = v; was = '' },
     // gaze: how far to turn the head from the way the truck points. Steep tilts reach the eyes only in part, which is easier on the stomach.
     look(cam, bus, S, dt, { gaze, V, tall, calm, snap, dim, blink }) {
       // Turning the wheel turns the head: quickly enough to feel, slowly enough that a short tap hardly moves it.
       const want = gaze + S.st * (1 - S.look) * V.turn * (calm ? 0.12 : 0.34) * Math.min(1, 0.35 + S.v / 8), k = snap ? 1 : 1 - Math.exp(-dt * (Math.abs(want) > Math.abs(yaw) ? 3.4 : 2.4)), q = snap ? 1 : 1 - Math.exp(-dt * 6); yaw += (want - yaw) * k; pit += (S.P * 0.55 - pit) * q; rol += (-S.R * 0.5 - rol) * q
       // Leaning clears the view: to the left the driver comes forward and inward, so the near pillar slides off the road; to the right, across.
-      const lean = Math.max(-1, Math.min(1, yaw / 0.34)) * (calm ? 0.4 : 1), L = Math.max(0, -lean), Rr = Math.max(0, lean); eye.set(PX + L * 0.085 + Rr * 0.07, V.eye - Math.abs(lean) * 0.008, 0.02 - L * 0.11 - Rr * 0.05).applyMatrix4(bus.matrixWorld); const sh = calm || !V.on ? 0 : S.shake * 0.012 + S.kick * 0.002; eye.y += Math.sin(S.t * 73) * sh; eye.x += Math.sin(S.t * 61) * sh * 0.6
-      cam.position.copy(eye); rot.set(pit + (tall ? -0.045 : -0.075), -S.a - yaw, rol - lean * 0.022); cam.quaternion.setFromEuler(rot); face_.color.setScalar(dim); gm.uniforms.k.value = dim < 0.7 ? 0.14 : 1; paint(S, blink, S.v * 3.6)
+      const lean = Math.max(-1, Math.min(1, yaw / 0.34)) * (calm ? 0.4 : 1), L = Math.max(0, -lean), Rr = Math.max(0, lean); eye.set(PX + L * 0.085 + Rr * 0.07 - (calm ? 0 : Math.max(-7, Math.min(7, S.lat)) * 0.004), V.eye - Math.abs(lean) * 0.008, 0.02 - L * 0.11 - Rr * 0.05).applyMatrix4(bus.matrixWorld); const sh = calm || !V.on ? 0 : S.shake * 0.012 + S.kick * 0.002; eye.y += Math.sin(S.t * 73) * sh; eye.x += Math.sin(S.t * 61) * sh * 0.6
+      cam.position.copy(eye); rot.set(pit + (tall ? -0.045 : -0.075), -S.a - yaw, rol - lean * 0.022); cam.quaternion.setFromEuler(rot); face_.color.setScalar(dim); front.step(dt, dim < 0.7 ? 0.15 : 1); paint(S, blink, S.v * 3.6)
     }
   }
 }

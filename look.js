@@ -5,7 +5,8 @@ export const LOOK = {
   tone: { on: true, exposure: 1.22, strength: 1 },
   shadow: { on: true, strength: 1, soft: 5.5, bias: 0.0007, normalBias: 0.03 },
   ao: { on: true, strength: 0.85, radius: 0.55, only: false },
-  view: { on: true, wide: 66, eye: 1.64, turn: 1 }
+  view: { on: true, wide: 66, eye: 1.64, turn: 1 },
+  drive: { on: true, weight: 1 }
 }
 const SIZE = 1024, TAPS = { big: 14, small: 8 }, AO_TAPS = { big: 12, small: 7 }
 
@@ -63,7 +64,7 @@ export function look({ R, rt, post, sun, cam, big }) {
   let box
   function panel(show = !box || box.hidden) {
     if (!box) {
-      const ROWS = [['tone', '톤매핑 (ACES)', [['exposure', '노출', 0.3, 2.5, 0.01], ['strength', '강도', 0, 1, 0.01]]], ['shadow', '부드러운 그림자', [['strength', '강도', 0, 1, 0.01], ['soft', '부드러움', 0, 14, 0.1], ['bias', '바이어스', 0, 0.004, 0.0001], ['normalBias', '노멀 바이어스', 0, 0.12, 0.002]]], ['ao', '구석 그늘 (AO)', [['strength', '강도', 0, 1.5, 0.01], ['radius', '넓이', 0.1, 1.5, 0.01]]], ['view', '운전석 흔들림', [['wide', '시야 넓이', 55, 90, 1], ['eye', '눈높이', 1.5, 1.8, 0.01], ['turn', '고개 돌림', 0, 1.6, 0.05]]]]
+      const ROWS = [['tone', '톤매핑 (ACES)', [['exposure', '노출', 0.3, 2.5, 0.01], ['strength', '강도', 0, 1, 0.01]]], ['shadow', '부드러운 그림자', [['strength', '강도', 0, 1, 0.01], ['soft', '부드러움', 0, 14, 0.1], ['bias', '바이어스', 0, 0.004, 0.0001], ['normalBias', '노멀 바이어스', 0, 0.12, 0.002]]], ['ao', '구석 그늘 (AO)', [['strength', '강도', 0, 1.5, 0.01], ['radius', '넓이', 0.1, 1.5, 0.01]]], ['view', '운전석 흔들림', [['wide', '시야 넓이', 55, 90, 1], ['eye', '눈높이', 1.5, 1.8, 0.01], ['turn', '고개 돌림', 0, 1.6, 0.05]]], ['drive', '핸들 주행감', [['weight', '핸들 무게', 0.5, 1.8, 0.05]]]]
       box = document.createElement('div'); box.id = 'look'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '그림 조절판')
       const st = document.createElement('style'); st.textContent = '#look{position:fixed;left:12px;top:12px;z-index:50;width:270px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;padding:12px 14px;border-radius:12px;background:#1d1a14e8;color:#fff3d6;font:14px/1.5 "Gowun Dodum",sans-serif;pointer-events:auto;touch-action:pan-y}#look[hidden]{display:none}#look fieldset{border:0;border-top:1px solid #fff3d633;margin:0;padding:8px 0}#look label{display:grid;grid-template-columns:92px 1fr 46px;gap:8px;align-items:center;min-height:28px}#look label.on{grid-template-columns:20px 1fr;font-size:15px}#look input{accent-color:#e0a63c;margin:0;min-width:0}#look output{text-align:right;font-variant-numeric:tabular-nums}#look .b{display:flex;gap:8px;padding-top:8px;border-top:1px solid #fff3d633}#look button{flex:1;min-height:36px;border:0;border-radius:8px;background:#fff3d622;color:inherit;font:inherit;cursor:pointer}'; document.head.append(st)
       const fill = () => { box.innerHTML = ROWS.map(([g, name, rs]) => `<fieldset><label class="on"><input type="checkbox" data-g="${g}" data-k="on" ${L[g].on ? 'checked' : ''}>${name}</label>${rs.map(([k, n, a, b, s]) => `<label>${n}<input type="range" data-g="${g}" data-k="${k}" min="${a}" max="${b}" step="${s}" value="${L[g][k]}"><output>${+L[g][k].toFixed(4)}</output></label>`).join('')}${g === 'ao' ? `<label class="on"><input type="checkbox" data-g="ao" data-k="only" ${L.ao.only ? 'checked' : ''}>그늘만 보기</label>` : ''}</fieldset>`).join('') + '<div class="b"><button data-b="reset">처음 값</button><button data-b="close">닫기</button></div>' }

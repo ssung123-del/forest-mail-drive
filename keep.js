@@ -1,6 +1,6 @@
 // What stays between visits, in this browser only: records, letters received, and the best run of the day as a ghost.
 import * as T from 'three'
-import { geo, U, roadX, height, clamp } from './world.js?v=4e1b990a'
+import { geo, U, roadX, height, clamp } from './world.js?v=b2df705f'
 const ram = {}
 export const mem = { get(k, d) { try { const v = localStorage.getItem('forest-' + k); if (v !== null) return JSON.parse(v) } catch {} return ram[k] ?? d }, set(k, v) { ram[k] = v; try { localStorage.setItem('forest-' + k, JSON.stringify(v)) } catch {} } }
 

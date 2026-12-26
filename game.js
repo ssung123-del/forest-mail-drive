@@ -1,17 +1,17 @@
 // Forest mail truck: loading, driving, deliveries, camera and the final picture.
 import * as T from 'three'
-import { build, geo, lit, U, SUN, LEN, roadX, roadA, side, height, waterAt, brook, clamp, ss } from './world.js?v=4e1b990a'
-import { effects, PX } from './fx.js?v=4e1b990a'
-import { course, ground, SOFT } from './crash.js?v=4e1b990a'
-import { sound } from './sound.js?v=4e1b990a'
-import { COURSE } from './course.js?v=4e1b990a'
-import { mem, LETTERS, got, draw as letter, ghost } from './keep.js?v=4e1b990a'
-import { animals } from './animal.js?v=4e1b990a'
-import { moods, MOOD, byClock } from './mood.js?v=4e1b990a'
-import { village, END } from './village.js?v=4e1b990a'
-import { truck, WR } from './truck.js?v=4e1b990a'
-import { look, softShadows, TONE } from './look.js?v=4e1b990a'
-import { seat } from './seat.js?v=4e1b990a'
+import { build, geo, lit, U, SUN, LEN, roadX, roadA, side, height, waterAt, brook, clamp, ss } from './world.js?v=b2df705f'
+import { effects, PX } from './fx.js?v=b2df705f'
+import { course, ground, SOFT } from './crash.js?v=b2df705f'
+import { sound } from './sound.js?v=b2df705f'
+import { COURSE } from './course.js?v=b2df705f'
+import { mem, LETTERS, got, draw as letter, ghost } from './keep.js?v=b2df705f'
+import { animals } from './animal.js?v=b2df705f'
+import { moods, MOOD, byClock } from './mood.js?v=b2df705f'
+import { village, END } from './village.js?v=b2df705f'
+import { truck, WR } from './truck.js?v=b2df705f'
+import { look, softShadows, TONE } from './look.js?v=b2df705f'
+import { seat } from './seat.js?v=b2df705f'
 const $ = i => document.getElementById(i), calm = matchMedia('(prefers-reduced-motion:reduce)').matches
 const STOPS = [150, 330, 520]
 const S = { home: 0, hc: 0, mud: 0.1, wave: 0, park: 0, last: null, res: '', mode: 'load', x: 0, z: 0, a: 0, v: 0, st: 0, stop: 0, t: 0, fly: 0, key: 0, touch: new Map(), spin: 0, camA: 0,
@@ -26,8 +26,8 @@ async function load() {
   const names = ['dirt_d.jpg', 'dirt_n.jpg', 'turf.jpg', 'turf_n.jpg', 'bark_d.jpg', 'bark_n.jpg', 'rock_d.jpg', 'rock_n.jpg', 'log_d.jpg', 'log_n.jpg', 'obs_d.jpg', 'obs_n.jpg', 'bus_c.jpg', 'bus_m.jpg', 'cob_d.jpg', 'cob_n.jpg', 'light.webp', 'env.png', 'fox.jpg', 'clump.webp', 'frond.webp', 'leather_d.jpg', 'leather_n.jpg'], X = {}
   let n = 0; const tick = () => $('load').textContent = `숲을 준비하고 있습니다 ${Math.round(++n / (names.length + 1) * 100)}%`
   const tl = new T.TextureLoader()
-  const [M] = await Promise.all([fetch('models.json?v=4e1b990a').then(r => { if (!r.ok) throw Error('models'); return r.json() }).then(m => (tick(), m)),
-    ...names.map(async f => { const t = await tl.loadAsync('tex/' + f + '?v=4e1b990a'), k = f.split('.')[0]; if (!/_n$|_m$|light|env/.test(k)) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = /dirt|turf|bus|cob/.test(k) ? 8 : 4; if (/light|env/.test(k)) { t.generateMipmaps = false; t.minFilter = T.LinearFilter } X[k] = t; tick() })])
+  const [M] = await Promise.all([fetch('models.json?v=b2df705f').then(r => { if (!r.ok) throw Error('models'); return r.json() }).then(m => (tick(), m)),
+    ...names.map(async f => { const t = await tl.loadAsync('tex/' + f + '?v=b2df705f'), k = f.split('.')[0]; if (!/_n$|_m$|light|env/.test(k)) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = /dirt|turf|bus|cob/.test(k) ? 8 : 4; if (/light|env/.test(k)) { t.generateMipmaps = false; t.minFilter = T.LinearFilter } X[k] = t; tick() })])
   return [M, X]
 }
 function part(o) { const e = o.mat.e, m = new T.MeshStandardMaterial({ metalness: o.mat.m, roughness: o.mat.r, envMapIntensity: 1.5 }); m.color.setRGB(...o.mat.c); if (e) m.emissive.setRGB(...e).multiplyScalar(1.6); const q = new T.Mesh(geo(o), lit(m, { kind: 'bus', root: 'bus', key: 'part' })); q.receiveShadow = true; q.castShadow = true; return q }
@@ -41,7 +41,7 @@ function setup([M, X]) {
   bus = new T.Group(); body = new T.Group(); bus.add(body); scene.add(bus)
   car = truck(M, X, body, lamps); const paint = car.paint
   const solid = k => { const m = new T.Mesh(geo(M[k]), paint); m.castShadow = m.receiveShadow = true; return m }
-  body.add(shell = solid('bus')); car.shell = shell; chair = seat({ body, car, X, big }); cargo = new T.Group(); cargo.position.set(0, 2.09, 0.25); for (let i = 0; i < 5; i++) { const o = M['pc' + i], m = solid('pc' + i); m.position.set(o.at[0], o.at[1] - 2.09, o.at[2] - 0.25); m.userData.h = o.half; cargo.add(m); packs.push(m) } body.add(cargo)
+  body.add(shell = solid('bus')); car.shell = shell; chair = seat({ body, car, X, big, sound }); cargo = new T.Group(); cargo.position.set(0, 2.09, 0.25); for (let i = 0; i < 5; i++) { const o = M['pc' + i], m = solid('pc' + i); m.position.set(o.at[0], o.at[1] - 2.09, o.at[2] - 0.25); m.userData.h = o.half; cargo.add(m); packs.push(m) } body.add(cargo)
   strewn = lit(new T.MeshStandardMaterial({ map: X.bus_c, roughnessMap: X.bus_m, metalnessMap: X.bus_m, roughness: 1, metalness: 1, envMapIntensity: 1.6 }), { kind: 'bus', key: 'strewn' })
   for (const [n, x, z] of [['wheel_fr', 0.8, -1.13], ['wheel_rr', 0.8, 1.13], ['wheel_fl', -0.8, -1.13], ['wheel_rl', -0.8, 1.13]]) { const w = wheels[n] = new T.Group(); w.position.set(x, WR, z); w.rotation.order = 'YXZ'; const m = solid('wheel'); if (x < 0) m.rotation.y = Math.PI; w.add(m); bus.add(w) }
   for (const s of STOPS) { const g = new T.Group(); let flag; for (const k of ['mb_post', 'mb_box', 'mb_door', 'mb_flag']) { const m = part(M[k]); if (k === 'mb_flag') { flag = new T.Group(); flag.position.set(...M[k].pivot); flag.rotation.z = -1.5; flag.add(m); g.add(flag) } else g.add(m) }
@@ -70,7 +70,7 @@ function setup([M, X]) {
 let tall = false, snap = false
 function size() { const w = innerWidth, h = innerHeight; tall = h > w; const p = Math.min(devicePixelRatio, 2) * ratio; R.setPixelRatio(p); R.setSize(w, h, false); rt.setSize(Math.round(w * p), Math.round(h * p)); finish.size(); post.material.uniforms.px.value.set(w, h); cam.aspect = w / h; lens() }
 function lens() { cam.fov = chair.on ? finish.L.view.wide + (tall ? 14 : 0) + (calm ? 0 : 6 * S.kick) : (tall ? 56 : 42) + (calm ? 0 : 10 * S.kick); cam.updateProjectionMatrix(); PX.value = rt.height / 2 / Math.tan(cam.fov * Math.PI / 360) }
-function reset() { S.tour = false; S.pan = 0; Object.assign(S, { x: roadX(0), z: 0, a: roadA(0), v: 0, st: 0, stop: 0, fly: 0, va: roadA(0), h: null, vY: 0, P: 0, vP: 0, R: 0, vR: 0, charge: 1, burst: false, brake: false, kick: 0, drip: 0, wet: 0, kx: 0, kz: 0, time: 0, said: '', look: 0, flag: null, note: 0, lose: 0, say: null, packs: 5, leapT: 0, leapt: -1, j0: null, jump: 0, far: 0, dry: true, pop: 0 }); packs.forEach(m => m.visible = true); packed(); $('pop').className = $('pk').className = ''; $('note').className = ''; env.visible = false; fx.clear(); way.reset(); S.splits = []; S.seen = []; rival.load(COURSE.day); rival.reset(); zoo.reset(); S.fox = 0; S.foxy = ''; Object.assign(S, { home: 0, hc: 0, mud: 0.1, wave: 0, park: 0, last: null }); $('skip').hidden = true; today_(); count(); $('say').className = ''; S.camA = S.a; for (const b of boxes) b.flag.rotation.z = -1.5; mail() }
+function reset() { S.tour = false; S.pan = S.sv = S.yr = 0; chair?.front.clear(); Object.assign(S, { x: roadX(0), z: 0, a: roadA(0), v: 0, st: 0, stop: 0, fly: 0, va: roadA(0), h: null, vY: 0, P: 0, vP: 0, R: 0, vR: 0, charge: 1, burst: false, brake: false, kick: 0, drip: 0, wet: 0, kx: 0, kz: 0, time: 0, said: '', look: 0, flag: null, note: 0, lose: 0, say: null, packs: 5, leapT: 0, leapt: -1, j0: null, jump: 0, far: 0, dry: true, pop: 0 }); packs.forEach(m => m.visible = true); packed(); $('pop').className = $('pk').className = ''; $('note').className = ''; env.visible = false; fx.clear(); way.reset(); S.splits = []; S.seen = []; rival.load(COURSE.day); rival.reset(); zoo.reset(); S.fox = 0; S.foxy = ''; Object.assign(S, { home: 0, hc: 0, mud: 0.1, wave: 0, park: 0, last: null }); $('skip').hidden = true; today_(); count(); $('say').className = ''; S.camA = S.a; for (const b of boxes) b.flag.rotation.z = -1.5; mail() }
 const mail = () => [...$('mail').children].forEach((e, i) => e.classList.toggle('on', i < S.stop))
 
 const BOX = '<svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 6l10-4 10 4v10l-10 4-10-4zM2 6l10 4 10-4M12 10v10"/></svg>'
@@ -101,10 +101,15 @@ function drive(dt) {
   if (S.burst && S.v > 13 && grounded) { const i = Math.round(-S.z / 150), w = brook(S.x + Math.sin(S.a) * 1.2, S.z - Math.cos(S.a) * 1.2); if (w < 5.2 && S.leapt !== i) { S.leapt = i; S.leapT = 0.9; S.vY = 3.5; S.vP = 0.5; S.dry = true; sound.boost() } }
   if (grounded) { S.v += clamp(want - S.v, -stop * dt, (S.burst ? 11 : 3) * dt); if (on && want > 0) S.v -= (S.slope * 3.4 + S.wet * S.v * 0.9) * dt }
   S.v = Math.max(0, S.v); if (S.v < 0.02 && want < 0.3) S.v = 0
-  S.st += (k - S.st) * Math.min(1, dt * 6)
-  S.a += S.v / 2.26 * Math.tan(S.st * 0.27 / (1 + (S.v / 13) ** 2)) * dt * (grounded ? 1 : 0.2)
+  // The wheel is wound on by hands that need a moment: it gathers speed, runs at a steady rate and eases into the lock,
+  // then runs back by itself a little quicker. The body follows later still, once the tyres have taken up the load.
+  const F = finish.L.drive, heavy = on && !coming && F.on ? F.weight : 0
+  if (heavy) { const rate = (k && k * S.st >= 0 ? 2.4 : 4.0) / heavy, hurry = (k && k * S.st >= 0 ? 17 : 26) / heavy * dt; S.sv += clamp(clamp((k - S.st) * 8, -rate, rate) - S.sv, -hurry, hurry); S.st = clamp(S.st + S.sv * dt, -1, 1) }
+  else { const was = S.st; S.st += (k - S.st) * Math.min(1, dt * 6); S.sv = clamp((S.st - was) / dt, -3, 3) }
+  S.yr += (S.v / 2.26 * Math.tan(S.st * 0.27 / (1 + (S.v / 13) ** 2)) * (grounded ? 1 : 0.2) - S.yr) * (1 - Math.exp(-dt * (heavy ? 14 / heavy : 60)))
+  S.a += S.yr * dt
   // The bus helps a little: it leans back towards the road, harder the further it strays.
-  const e = wrapA(roadA(S.z - S.v * 0.5) - S.a) * (S.v > 0.05 ? 1 : 0), h = k ? 0.35 : 1.05
+  const e = wrapA(roadA(S.z - S.v * 0.5) - S.a) * (S.v > 0.05 ? 1 : 0), h = heavy ? 1.05 - 0.7 * Math.min(1, Math.abs(S.st) * 1.6) : k ? 0.35 : 1.05
   S.a += e * h * Math.min(1.6, S.v / 5) * dt; const over = Math.abs(d) - 2.1; if (over > 0 && !coming) S.a -= Math.sign(d) * over * 0.75 * Math.min(1.8, S.v / 4) * dt
   S.a = ra + clamp(wrapA(S.a - ra), -0.62, 0.62)
   // Tyres on dirt: the way it moves trails the way it points, more so when braking, wet or flat out.
@@ -122,7 +127,7 @@ function drive(dt) {
   dial()
 }
 // A word before the first of each kind, and before every log.
-const SAY = { brook: '개울! 부스터로 뛰어넘기', rock: '바위를 피하세요', log: '통나무! 브레이크로 천천히', wall: '부스터로 뚫고 가세요!' }
+const SAY = { brook: '개울! 부스터로 뛰어넘기', rock: '바위를 피하세요', wall: '부스터로 뚫고 가세요!' }
 // A fox on the road: waiting for it earns back a lost parcel, or a full booster.
 function meet(w) {
   if (w === 'warn') { if (S.foxy !== 'on') { S.foxy = 'on'; $('hint').hidden = true; $('say').textContent = '여우가 건너요! 멈춰 주세요'; $('say').className = 'on red' } }
@@ -183,7 +188,7 @@ const CF = [1.13, 1.13, -1.13, -1.13], CR = [-0.8, 0.8, -0.8, 0.8], WN = ['wheel
 function springs(dt, H) {
   const n = 5, q = dt / n, K = 30, D = 1.75, was = S.h || H, hv = H.map((y, i) => clamp((y - was[i]) / dt, -4, 4)); let touch = 0, ay = 0
   for (let s = 1; s <= n; s++) {
-    ay = 0; let ap = S.lon * 0.95, ar = -S.lat * 0.50; touch = 0
+    ay = 0; let ap = S.lon * 0.95, ar = -S.lat * (finish.L.drive.on ? 0.85 : 0.50); touch = 0
     for (let i = 0; i < 4; i++) {
       const g = was[i] + (H[i] - was[i]) * s / n, sq = g - (S.Y + S.P * CF[i] - S.R * CR[i]), up = hv[i] - (S.vY + S.vP * CF[i] - S.vR * CR[i])
       let F = K * sq + D * up + (sq > 0.13 ? 170 * (sq - 0.13) : 0); if (F <= -2.45) F = -2.45; else touch++; if (F > 9) F = 9 + (F - 9) * 0.22
@@ -229,8 +234,12 @@ function pose(dt) {
     } else if (S.brake && S.v > 2 && !back && chance(12)) fx.dust(x, g + 0.1, z, -bx * S.v * 0.4, -bz * S.v * 0.4, 0.7)
     if (land) for (let n = 0; n < 5; n++) fx.dust(x, g + 0.08, z, c * sd * rnd(0.6, 1.8), s * sd * rnd(0.6, 1.8), 0.9 * land, 0.4)
   }
-  if (wet > 0.2 && S.wet < 0.05 && S.v > 2.5) { const p = Math.min(1, S.v / 11); sound.splash(p); S.shake = Math.max(S.shake, 0.55 * p); S.v *= 1 - 0.16 * p
-    for (let n = 0; n < 90 * p; n++) { const q = n % 2 ? 1 : -1, w = waterAt(X4[0], Z4[0]), o = rnd(0.6, 4.2) * p, f = rnd(0.2, 0.9) * S.v; fx.splash(S.x + s * 1.4 + c * q * rnd(0.3, 1), w + 0.05, S.z - c * 1.4 + s * q * rnd(0.3, 1), c * q * o - bx * f, rnd(1.5, 5.4) * p, s * q * o - bz * f, 1); if (n % 6 === 0) fx.spray(S.x + s * 1.6 + c * q * 0.8, w + 0.2, S.z - c * 1.6 + s * q * 0.8, c * q * o * 0.6 - bx * f * 0.7, rnd(1.5, 3.4) * p, s * q * o * 0.6 - bz * f * 0.7, 1) } }
+  if (wet > 0.2 && S.wet < 0.05 && S.v > 2.5) { const p = Math.min(1, S.v / 11); sound.splash(p); S.shake = Math.max(S.shake, 0.55 * p); S.v *= 1 - 0.16 * p; const brk = [78, 236, 428].some(b => Math.abs(-S.z - b) < 9)
+    if (chair.on) { chair.front.water((brk ? 0.95 : 0.5) * p); if (!brk) { chair.front.muck(p, Math.round(34 * p)); sound.muck(p) }
+      for (let n = 0; n < 60 * p; n++) { const e = rnd(-1, 1), w = waterAt(X4[0], Z4[0]), f = S.v * rnd(0.75, 1.15); fx.splash(S.x + s * 2.1 + c * e, w + 0.1, S.z - c * 2.1 + s * e, c * e * 1.6 - bx * f, rnd(3.2, 6.2) * p, s * e * 1.6 - bz * f, 1); if (n % 5 === 0) fx.spray(S.x + s * 2.2 + c * e, w + 0.3, S.z - c * 2.2 + s * e, c * e - bx * f * 0.9, rnd(2.4, 4.4) * p, s * e - bz * f * 0.9, 1) } }
+    for (let n = 0; n < 120 * p; n++) { const q = n % 2 ? 1 : -1, w = waterAt(X4[0], Z4[0]), o = rnd(0.6, 4.2) * p, f = rnd(0.2, 0.9) * S.v; fx.splash(S.x + s * 1.4 + c * q * rnd(0.3, 1), w + 0.05, S.z - c * 1.4 + s * q * rnd(0.3, 1), c * q * o - bx * f, rnd(1.5, 5.4) * p, s * q * o - bz * f, 1); if (n % 6 === 0) fx.spray(S.x + s * 1.6 + c * q * 0.8, w + 0.2, S.z - c * 1.6 + s * q * 0.8, c * q * o * 0.6 - bx * f * 0.7, rnd(1.5, 3.4) * p, s * q * o * 0.6 - bz * f * 0.7, 1) } }
+  if (chair.on && S.mode === 'drive' && S.v > 4 && S.air < 0.05 && !wet && chance((S.burst ? 2.6 : 0.3 + S.drip * 1.6) + slip * 5)) { chair.front.muck(S.burst ? 0.35 : 0.18, 1); if (Math.random() < 0.5) sound.muck(0.35) }
+  if (chair.on && wet && S.v > 3 && chance(9)) chair.front.water(0.05)
   S.wet += (wet - S.wet) * (1 - Math.exp(-dt * 14)); S.drip = wet ? 1 : Math.max(0, S.drip - dt / 3.5)
   U.uWake.value.set(S.x, S.z, S.wet * Math.min(1, S.v / 5), 0)
   if (S.mode !== 'load') fx.track([2, 3].map(i => [X4[i], Z4[i], S.air > 0 || waterAt(X4[i], Z4[i]) > H[i] || -S.z > 574 ? 0 : 0.34 + 0.4 * S.drip + (S.brake ? 0.25 : 0)]), S.a, S.v * dt)

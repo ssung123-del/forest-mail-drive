@@ -1,7 +1,7 @@
 // What stands or lies in the road: rocks and stumps that stop the bus, logs to creep over, barrels and crates that fly.
 import * as T from 'three'
-import { COURSE, roll, today } from './course.js?v=4e1b990a'
-import { U, geo, lit, b64, side, roadX, roadA, height, waterAt, clamp, SUN } from './world.js?v=4e1b990a'
+import { COURSE, roll, today } from './course.js?v=b2df705f'
+import { U, geo, lit, b64, side, roadX, roadA, height, waterAt, clamp, SUN } from './world.js?v=b2df705f'
 const at = (s, d) => { const z = -s; return [roadX(z) + d / Math.cos(roadA(z)), z] }, rnd = (a, b) => a + Math.random() * (b - a)
 const rocks = [], logs = [], newLog = s => { const [x, z] = at(s, 0), a = roadA(z); return { x, z, s, sin: Math.sin(a), cos: Math.cos(a), y: height(x, z) } }
 export const SOFT = 5.4, NEAR = 0.32, RB = 0.82, CIRC = [1.05, 0, -1.05]
@@ -25,7 +25,7 @@ export function course(scene, M, X, fx, sound, stops, kit) {
   // The day's obstacles, each with a soft shadow draped over the ground and drawn out away from the sun.
   const veil = new T.ShaderMaterial({ uniforms: { uFogK: U.uFogK }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexShader: 'uniform float uFogK;varying vec2 u;varying float f;void main(){u=uv*2.-1.;f=exp(-pow(distance(position,cameraPosition)*uFogK,2.1));gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;varying float f;void main(){float d=length(u);gl_FragColor=vec4(.02,.014,.008,.66*f*smoothstep(1.,.3,d));}' })
   const things = [], N = 8, thing = k => { const m = new T.InstancedMesh(kit[k], kit.mat, 1), g = new T.PlaneGeometry(1, 1, N, N), b = new T.Mesh(g, veil); m.receiveShadow = true; b.renderOrder = 2; b.frustumCulled = false; scene.add(m, b); const o = { k, m, b, s: 0 }; things.push(o); return o }
-  for (const [k, n] of [['boulder', 6], ['stump_a', 4], ['stump_b', 3], ['logw', 3]]) for (let i = 0; i < n; i++) thing(k)
+  for (const [k, n] of [['boulder', 6], ['stump_a', 4], ['stump_b', 3]]) for (let i = 0; i < n; i++) thing(k)
   const M4 = new T.Matrix4()
   const drape = (b, x, z, a, w, l) => { const p = b.geometry.attributes.position, c = Math.cos(a), s = Math.sin(a); for (let j = 0, i = 0; j <= N; j++) for (let e = 0; e <= N; e++, i++) { const q = (e / N - 0.5) * w, r = (j / N - 0.5) * l, X = x + c * q + s * r, Z = z - s * q + c * r; p.setXYZ(i, X, height(X, Z) + 0.035, Z) } p.needsUpdate = true }
   const place = (o, s, x, z, y, a) => { o.s = s; q1.setFromAxisAngle(up, a); M4.makeRotationFromQuaternion(q1).setPosition(x, y, z); o.m.setMatrixAt(0, M4); o.m.instanceMatrix.needsUpdate = true; o.m.computeBoundingSphere() }
