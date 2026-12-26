@@ -1,6 +1,6 @@
 // Morning, dusk and night: the same forest under three different skies.
 import * as T from 'three'
-import { U, SUN } from './world.js?v=62e6bc25'
+import { U, SUN } from './world.js?v=dd670b47'
 const HIGH = [-0.62, 0.60, -0.50], LOW = [-0.42, 0.38, -0.83]
 export const MOOD = {
   morning: { name: '아침', dir: HIGH, sun: ['#ffd9a0', 10.5], hemi: ['#c3d2cf', '#4a4422', 0.95], env: 0.62, es: [1, 1, 1], fog: [0.30, 0.335, 0.30], glow: [1.75, 1.42, 0.96], tint: [1, 1, 1], amb: [1, 1, 1], shaft: [0.15, 0.12, 0.069], mote: [0.5, 0.425, 0.25], fly: 0, grade: [1.02, 1, 0.95], head: 0, lamp: 0.0, lit: 1, zen: [0.27, 0.42, 0.58] },
@@ -16,7 +16,7 @@ export function moods({ R, scene, sun, hemi, X, post, lamps }) {
     now: 'morning',
     // The dusk light is its own picture, fetched the first time it is wanted.
     async set(k) {
-      if (k === 'dusk' && !dusk) { dusk = await new T.TextureLoader().loadAsync('tex/' + 'dusk.webp?v=62e6bc25'); dusk.wrapS = dusk.wrapT = T.RepeatWrapping; dusk.generateMipmaps = false; dusk.minFilter = T.LinearFilter }
+      if (k === 'dusk' && !dusk) { dusk = await new T.TextureLoader().loadAsync('tex/' + 'dusk.webp?v=dd670b47'); dusk.wrapS = dusk.wrapT = T.RepeatWrapping; dusk.generateMipmaps = false; dusk.minFilter = T.LinearFilter }
       const m = MOOD[k]; this.now = k; SUN.set(...m.dir).normalize(); U.uLM.value = k === 'dusk' ? dusk : day
       sun.color.set(m.sun[0]); sun.intensity = m.sun[1]; hemi.color.set(m.hemi[0]); hemi.groundColor.set(m.hemi[1]); hemi.intensity = m.hemi[2]; eu.k.value.set(...m.es)
       const e = pm.fromScene(es); scene.environment = e.texture; scene.environmentIntensity = m.env; old?.dispose(); old = e

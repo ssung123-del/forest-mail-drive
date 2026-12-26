@@ -1,7 +1,7 @@
 // The road, the ground and everything that grows on it.
 import * as T from 'three'
-import { COURSE } from './course.js?v=62e6bc25'
-import { glowAt } from './village.js?v=62e6bc25'
+import { COURSE } from './course.js?v=dd670b47'
+import { glowAt } from './village.js?v=dd670b47'
 export const LEN = 640, CH = 40
 export const SUN = new T.Vector3(-0.62, 0.60, -0.50).normalize()
 const mix = (a, b, t) => a + (b - a) * t
@@ -51,7 +51,7 @@ function land(x, z) {
 
 // Sunlight, shade and contact shadow were worked out in Blender and are read from one picture:
 // red = sun reaching the ground, green = sun under the big trees only, blue = open sky.
-export const U = { uT: { value: 0 }, uSun: { value: SUN }, uDap: { value: null }, uLM: { value: null }, uBus: { value: 0 }, uWake: { value: new T.Vector4() }, uFog: { value: new T.Color(0.30, 0.335, 0.30) }, uGlow: { value: new T.Color(1.75, 1.42, 0.96) },
+export const U = { uT: { value: 0 }, uSun: { value: SUN }, uDap: { value: null }, uLM: { value: null }, uBus: { value: 0 }, uWake: { value: new T.Vector4() }, uSeat: { value: 0 }, uFog: { value: new T.Color(0.30, 0.335, 0.30) }, uGlow: { value: new T.Color(1.75, 1.42, 0.96) },
   uTint: { value: new T.Vector3(1, 1, 1) }, uAmb: { value: new T.Vector3(1, 1, 1) }, uShaft: { value: new T.Vector3() }, uMote: { value: new T.Vector3() }, uFly: { value: 0 }, uHead: { value: new T.Vector4() }, uHeadD: { value: new T.Vector3(0, 0, -1) }, uLamp: { value: new T.Vector4() },
   // Mist thickness, how open the sky is, and its colour straight up: the forest lets go near the village.
   uFogK: { value: 0.0172 }, uOpen: { value: 0 }, uZen: { value: new T.Vector3(0.30, 0.46, 0.62) }, uStar: { value: 0 }, uTown: { value: 0 } }
@@ -79,14 +79,14 @@ export function lit(m, o = {}) {
       vWP=(modelMatrix*w).xyz;vUp=0.;
       ${at ? `vUp=max(vWP.y-${at},0.);` : ''}vRC=rc(vWP.xz-uSun.xz/uSun.y*min(vUp,6.));}`)
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP;varying vec2 vRC;varying float vUp;uniform sampler2D uDap,uLM;uniform float uT;uniform vec3 uTint,uHeadD;uniform vec4 uHead,uLamp;uniform float uTown;${MIST}
+      varying vec3 vWP;varying vec2 vRC;varying float vUp;uniform sampler2D uDap,uLM;uniform float uT;uniform vec3 uTint,uHeadD;uniform vec4 uHead,uLamp;uniform float uTown,uSeat;${MIST}
       float dapple(vec3 p){vec2 q=p.xz-uSun.xz/uSun.y*p.y;q+=vec2(sin(uT*.5),cos(uT*.41))*.12;
         float a=texture2D(uDap,q/31.).r,b=texture2D(uDap,q.yx/11.3+.37).r;return smoothstep(.24,.66,a*.72+b*.42);}
       ${LM}
       ${o.fhead || ''}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       {vec3 L=lm(vRC);{float e=smoothstep(13.5,15.8,abs(vRC.x));if(e>0.)L=mix(L,vec3(vec2(${o.open ? 'max(dapple(vWP),smoothstep(578.,586.,vRC.y-20.))' : 'dapple(vWP)'}),.85),e);}vec3 sv=normalize((viewMatrix*vec4(uSun,0.)).xyz);
-      ${o.kind === 'ground' ? `float nl=max(dot(nonPerturbedNormal,sv),.12);reflectedLight.directDiffuse*=min(L.r*uSun.y/nl,1.7);reflectedLight.directSpecular*=L.r;float ao=L.b*L.b;`
+      ${o.kind === 'ground' ? `float nl=max(dot(nonPerturbedNormal,sv),.12);reflectedLight.directDiffuse*=min(L.r*uSun.y/nl,1.7);reflectedLight.directSpecular*=L.r*(1.-.82*uSeat);float ao=L.b*L.b;`
       : o.kind === 'house' ? `vec3 vl=texture2D(uVL,vU2).rgb;float sn=max(dot(nonPerturbedNormal,sv),.08);reflectedLight.directDiffuse=BRDF_Lambert(diffuseColor.rgb)*directionalLights[0].color*mix(vl.r,vl.g,uDusk)*clamp(max(dot(normal,sv),0.)/sn,.3,1.7);reflectedLight.directSpecular*=0.;float ao=mix(.25,1.,vl.b);reflectedLight.directDiffuse+=diffuseColor.rgb*directionalLights[0].color*vec3(.066,.060,.052)*vl.b*(1.-.6*mix(vl.r,vl.g,uDusk));reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.,.55,.2)*vL*uLamp.w*1.5;`
       : o.kind === 'trunk' ? `float dp=mix(L.g,dapple(vWP),smoothstep(.0,.6,vUp));reflectedLight.directDiffuse*=dp;reflectedLight.directSpecular*=dp;float ao=mix(.55,1.,smoothstep(0.,2.5,vUp));`
       : `float dp=L.g${o.kind === 'bus' ? '*.92+.08' : ''};reflectedLight.directDiffuse*=dp;reflectedLight.directSpecular*=dp;float ao=mix(L.b,1.,clamp(vUp*.7,0.,1.));${o.kind === 'bus' ? 'reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.,.60,.27)*uTown*(.35+.65*max(normal.z,0.));' : ''}`}

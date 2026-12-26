@@ -41,7 +41,7 @@ export const sound = {
   wake() { if (A && A.state !== 'running' && !document.hidden) A.resume?.() }
 }
 const BARS = { morning: 57.6, dusk: 57, night: 60 }
-const tape = n => songs[n] ||= fetch('snd/' + n + '.mp3?v=62e6bc25').then(r => { if (!r.ok) throw Error(n); return r.arrayBuffer() }).then(b => A.decodeAudioData(b)).catch(e => { delete songs[n]; throw e })
+const tape = n => songs[n] ||= fetch('snd/' + n + '.mp3?v=dd670b47').then(r => { if (!r.ok) throw Error(n); return r.arrayBuffer() }).then(b => A.decodeAudioData(b)).catch(e => { delete songs[n]; throw e })
 function hush(sec) { const l = layer; layer = null; song = ''; if (l) { l.all.gain.setTargetAtTime(0, A.currentTime, sec / 3); l.s.forEach(s => s.stop(A.currentTime + sec * 2)) } }
 async function play(k) {
   if (song === k) return; hush(1.5); song = k

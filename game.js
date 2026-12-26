@@ -1,15 +1,17 @@
 // Forest mail truck: loading, driving, deliveries, camera and the final picture.
 import * as T from 'three'
-import { build, geo, lit, U, SUN, LEN, roadX, roadA, side, height, waterAt, brook, clamp, ss } from './world.js?v=62e6bc25'
-import { effects, PX } from './fx.js?v=62e6bc25'
-import { course, ground, SOFT } from './crash.js?v=62e6bc25'
-import { sound } from './sound.js?v=62e6bc25'
-import { COURSE } from './course.js?v=62e6bc25'
-import { mem, LETTERS, got, draw as letter, ghost } from './keep.js?v=62e6bc25'
-import { animals } from './animal.js?v=62e6bc25'
-import { moods, MOOD, byClock } from './mood.js?v=62e6bc25'
-import { village, END } from './village.js?v=62e6bc25'
-import { truck, WR } from './truck.js?v=62e6bc25'
+import { build, geo, lit, U, SUN, LEN, roadX, roadA, side, height, waterAt, brook, clamp, ss } from './world.js?v=dd670b47'
+import { effects, PX } from './fx.js?v=dd670b47'
+import { course, ground, SOFT } from './crash.js?v=dd670b47'
+import { sound } from './sound.js?v=dd670b47'
+import { COURSE } from './course.js?v=dd670b47'
+import { mem, LETTERS, got, draw as letter, ghost } from './keep.js?v=dd670b47'
+import { animals } from './animal.js?v=dd670b47'
+import { moods, MOOD, byClock } from './mood.js?v=dd670b47'
+import { village, END } from './village.js?v=dd670b47'
+import { truck, WR } from './truck.js?v=dd670b47'
+import { look, softShadows, TONE } from './look.js?v=dd670b47'
+import { seat } from './seat.js?v=dd670b47'
 const $ = i => document.getElementById(i), calm = matchMedia('(prefers-reduced-motion:reduce)').matches
 const STOPS = [150, 330, 520]
 const S = { home: 0, hc: 0, mud: 0.1, wave: 0, park: 0, last: null, res: '', mode: 'load', x: 0, z: 0, a: 0, v: 0, st: 0, stop: 0, t: 0, fly: 0, key: 0, touch: new Map(), spin: 0, camA: 0,
@@ -19,13 +21,13 @@ const ENV = '<svg width="26" height="20" viewBox="0 0 26 20" fill="none" stroke=
 const SPK = on => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>${on ? '<path d="M16.5 8.5a5 5 0 010 7M19 6a9 9 0 010 12"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`
 $('mail').innerHTML = STOPS.map(() => ENV).join(''); $('mute').innerHTML = SPK(true)
 
-let R, scene, cam, sun, rt, post, world, bus, body, wheels = {}, boxes = [], env, fx, cargo, way, rival, zoo, sky, beam, town, car, lamps = [], packs = [], strewn, ratio = 1
+let R, scene, cam, sun, rt, post, world, bus, body, wheels = {}, boxes = [], env, fx, cargo, way, rival, zoo, sky, beam, town, car, finish, chair, shell, lamps = [], packs = [], strewn, ratio = 1
 async function load() {
-  const names = ['dirt_d.jpg', 'dirt_n.jpg', 'turf.jpg', 'turf_n.jpg', 'bark_d.jpg', 'bark_n.jpg', 'rock_d.jpg', 'rock_n.jpg', 'log_d.jpg', 'log_n.jpg', 'obs_d.jpg', 'obs_n.jpg', 'bus_c.jpg', 'bus_m.jpg', 'cob_d.jpg', 'cob_n.jpg', 'light.webp', 'env.png', 'fox.jpg', 'clump.webp', 'frond.webp'], X = {}
+  const names = ['dirt_d.jpg', 'dirt_n.jpg', 'turf.jpg', 'turf_n.jpg', 'bark_d.jpg', 'bark_n.jpg', 'rock_d.jpg', 'rock_n.jpg', 'log_d.jpg', 'log_n.jpg', 'obs_d.jpg', 'obs_n.jpg', 'bus_c.jpg', 'bus_m.jpg', 'cob_d.jpg', 'cob_n.jpg', 'light.webp', 'env.png', 'fox.jpg', 'clump.webp', 'frond.webp', 'leather_d.jpg', 'leather_n.jpg'], X = {}
   let n = 0; const tick = () => $('load').textContent = `숲을 준비하고 있습니다 ${Math.round(++n / (names.length + 1) * 100)}%`
   const tl = new T.TextureLoader()
-  const [M] = await Promise.all([fetch('models.json?v=62e6bc25').then(r => { if (!r.ok) throw Error('models'); return r.json() }).then(m => (tick(), m)),
-    ...names.map(async f => { const t = await tl.loadAsync('tex/' + f + '?v=62e6bc25'), k = f.split('.')[0]; if (!/_n$|_m$|light|env/.test(k)) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = /dirt|turf|bus|cob/.test(k) ? 8 : 4; if (/light|env/.test(k)) { t.generateMipmaps = false; t.minFilter = T.LinearFilter } X[k] = t; tick() })])
+  const [M] = await Promise.all([fetch('models.json?v=dd670b47').then(r => { if (!r.ok) throw Error('models'); return r.json() }).then(m => (tick(), m)),
+    ...names.map(async f => { const t = await tl.loadAsync('tex/' + f + '?v=dd670b47'), k = f.split('.')[0]; if (!/_n$|_m$|light|env/.test(k)) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = /dirt|turf|bus|cob/.test(k) ? 8 : 4; if (/light|env/.test(k)) { t.generateMipmaps = false; t.minFilter = T.LinearFilter } X[k] = t; tick() })])
   return [M, X]
 }
 function part(o) { const e = o.mat.e, m = new T.MeshStandardMaterial({ metalness: o.mat.m, roughness: o.mat.r, envMapIntensity: 1.5 }); m.color.setRGB(...o.mat.c); if (e) m.emissive.setRGB(...e).multiplyScalar(1.6); const q = new T.Mesh(geo(o), lit(m, { kind: 'bus', root: 'bus', key: 'part' })); q.receiveShadow = true; q.castShadow = true; return q }
@@ -33,13 +35,13 @@ function setup([M, X]) {
   R = new T.WebGLRenderer({ canvas: $('c'), antialias: false, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.toneMapping = T.NoToneMapping
   scene = new T.Scene(); cam = new T.PerspectiveCamera(42, 1, 0.3, 220)
   // The forest's own shadows are baked, so the live shadow only ever has to follow the bus.
-  sun = new T.DirectionalLight('#ffd9a0', 10.5); sun.castShadow = true; const big = Math.min(screen.width, screen.height) > 700; sun.shadow.mapSize.setScalar(1024)
-  Object.assign(sun.shadow.camera, { left: -4.2, right: 4.2, top: 4.2, bottom: -4.2, near: 1, far: 40 }); sun.shadow.normalBias = 0.02; sun.shadow.bias = -0.0006; sun.shadow.radius = 2.5; const hemi = new T.HemisphereLight(); scene.add(sun, sun.target, hemi)
+  sun = new T.DirectionalLight('#ffd9a0', 10.5); sun.castShadow = true; const big = Math.min(screen.width, screen.height) > 700; softShadows(big)
+  Object.assign(sun.shadow.camera, { left: -4.2, right: 4.2, top: 4.2, bottom: -4.2, near: 1, far: 40 }); const hemi = new T.HemisphereLight(); scene.add(sun, sun.target, hemi)
   world = build(scene, M, X, STOPS, big)
   bus = new T.Group(); body = new T.Group(); bus.add(body); scene.add(bus)
   car = truck(M, X, body, lamps); const paint = car.paint
   const solid = k => { const m = new T.Mesh(geo(M[k]), paint); m.castShadow = m.receiveShadow = true; return m }
-  body.add(solid('bus')); cargo = new T.Group(); cargo.position.set(0, 2.09, 0.25); for (let i = 0; i < 5; i++) { const o = M['pc' + i], m = solid('pc' + i); m.position.set(o.at[0], o.at[1] - 2.09, o.at[2] - 0.25); m.userData.h = o.half; cargo.add(m); packs.push(m) } body.add(cargo)
+  body.add(shell = solid('bus')); car.shell = shell; chair = seat({ body, car, X, big }); cargo = new T.Group(); cargo.position.set(0, 2.09, 0.25); for (let i = 0; i < 5; i++) { const o = M['pc' + i], m = solid('pc' + i); m.position.set(o.at[0], o.at[1] - 2.09, o.at[2] - 0.25); m.userData.h = o.half; cargo.add(m); packs.push(m) } body.add(cargo)
   strewn = lit(new T.MeshStandardMaterial({ map: X.bus_c, roughnessMap: X.bus_m, metalnessMap: X.bus_m, roughness: 1, metalness: 1, envMapIntensity: 1.6 }), { kind: 'bus', key: 'strewn' })
   for (const [n, x, z] of [['wheel_fr', 0.8, -1.13], ['wheel_rr', 0.8, 1.13], ['wheel_fl', -0.8, -1.13], ['wheel_rl', -0.8, 1.13]]) { const w = wheels[n] = new T.Group(); w.position.set(x, WR, z); w.rotation.order = 'YXZ'; const m = solid('wheel'); if (x < 0) m.rotation.y = Math.PI; w.add(m); bus.add(w) }
   for (const s of STOPS) { const g = new T.Group(); let flag; for (const k of ['mb_post', 'mb_box', 'mb_door', 'mb_flag']) { const m = part(M[k]); if (k === 'mb_flag') { flag = new T.Group(); flag.position.set(...M[k].pivot); flag.rotation.z = -1.5; flag.add(m); g.add(flag) } else g.add(m) }
@@ -50,22 +52,24 @@ function setup([M, X]) {
   for (const b of boxes) { b.g.updateMatrixWorld(true); const top = new T.Box3().setFromObject(b.g.children[1]).max.y, m = new T.Mesh(geo(M.lantern), wood), w = new T.Mesh(new T.SphereGeometry(0.045, 10, 8), glow); m.castShadow = true; m.position.y = (top - b.g.position.y) / 1.25 - 0.01; w.position.y = m.position.y + 0.17; b.g.add(m, w) }
   env = new T.Mesh(new T.BoxGeometry(0.46, 0.02, 0.3), lit(new T.MeshStandardMaterial({ color: '#fff4da', emissive: '#6b5a38', roughness: 0.6 }), { kind: 'bus', root: 'bus', key: 'part' })); env.visible = false; scene.add(env)
   rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter })
-  post = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, uniforms: { gr: { value: new T.Vector3(1, 1, 1) }, bo: { value: 0 }, t: { value: rt.texture }, px: { value: new T.Vector2() }, asp: { value: 1 } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: `uniform sampler2D t;uniform vec2 px;uniform float bo;uniform vec3 gr;varying vec2 v;
-    vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
-    void main(){float r=smoothstep(.60,1.,v.y)*1.+smoothstep(.13,0.,v.y)*.8;vec3 c=textureLod(t,v,0.).rgb;
+  post = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, uniforms: { gr: { value: new T.Vector3(1, 1, 1) }, mini: { value: 1 }, bo: { value: 0 }, t: { value: rt.texture }, px: { value: new T.Vector2() }, asp: { value: 1 } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: `uniform sampler2D t;uniform vec2 px;uniform float bo,mini;uniform vec3 gr;varying vec2 v;
+    ${TONE}
+    void main(){float r=(smoothstep(.60,1.,v.y)*1.+smoothstep(.13,0.,v.y)*.8)*mini;vec3 c=textureLod(t,v,0.).rgb;
       vec2 rad=(v-vec2(.5,.46))*bo*smoothstep(.18,.62,length(v-vec2(.5,.46)));if(r+dot(rad,rad)*400.>.02){float R=r*.0085;vec3 s=c;for(int i=1;i<14;i++){float f=float(i),a=f*2.39996;s+=min(textureLod(t,v+vec2(cos(a)*px.y/px.x,sin(a))*sqrt(f/14.)*R-rad*f/14.*.16,0.).rgb,vec3(4.));}c=s/14.;}
+      if(uAOk>0.){float a=pow(max(occ(v),.38),uAOk);if(uAOonly){gl_FragColor=vec4(vec3(a),1.);return;}c*=mix(a,1.,smoothstep(1.5,5.,max(c.r,max(c.g,c.b))));}
       vec3 b=textureLod(t,v,4.).rgb*.35+textureLod(t,v,5.5).rgb*.4+textureLod(t,v,7.).rgb*.25;c+=max(b-.42,0.)*.38;c=mix(c,b,.03);
-      c=aces(c*.92);c=pow(c,vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.6);c*=gr;vec2 q=v-.5;c*=1.-dot(q,q)*.62;
+      c=tone(c);c=pow(c,vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.6);c*=gr;vec2 q=v-.5;c*=1.-dot(q,q)*.62;
       c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.5)-.5)/160.;gl_FragColor=vec4(c,1.);}` })); post.frustumCulled = false
+  finish = look({ R, rt, post, sun, cam, big }); finish.changed = () => chair.on && lens()
   // Light hanging in the mist in front of the headlights
   { const g = new T.CylinderGeometry(0.16, 2.3, 11, 20, 1, true); g.translate(0, -5.5, 0); g.rotateX(Math.PI / 2 - 0.05); beam = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec3 n,e;varying float t;void main(){t=uv.y;vec4 w=modelMatrix*vec4(position,1.);n=mat3(modelMatrix)*normal;e=cameraPosition-w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: 'uniform float k;varying vec3 n,e;varying float t;void main(){float r=abs(dot(normalize(n),normalize(e)));gl_FragColor=vec4(vec3(1.,.84,.56)*k*r*r*t*t,1.);}' })); beam.position.set(0, 0.905, -1.85); beam.renderOrder = 9; body.add(beam) }
   town = village(R, scene, cam, M, X, way, fx); sky = moods({ R, scene, sun, hemi, X, post, lamps })
   addEventListener('resize', size); size(); reset()
 }
-let tall = false
-function size() { const w = innerWidth, h = innerHeight; tall = h > w; const p = Math.min(devicePixelRatio, 2) * ratio; R.setPixelRatio(p); R.setSize(w, h, false); rt.setSize(Math.round(w * p), Math.round(h * p)); post.material.uniforms.px.value.set(w, h); cam.aspect = w / h; lens() }
-function lens() { cam.fov = (tall ? 56 : 42) + (calm ? 0 : 10 * S.kick); cam.updateProjectionMatrix(); PX.value = rt.height / 2 / Math.tan(cam.fov * Math.PI / 360) }
+let tall = false, snap = false
+function size() { const w = innerWidth, h = innerHeight; tall = h > w; const p = Math.min(devicePixelRatio, 2) * ratio; R.setPixelRatio(p); R.setSize(w, h, false); rt.setSize(Math.round(w * p), Math.round(h * p)); finish.size(); post.material.uniforms.px.value.set(w, h); cam.aspect = w / h; lens() }
+function lens() { cam.fov = chair.on ? finish.L.view.wide + (tall ? 14 : 0) + (calm ? 0 : 6 * S.kick) : (tall ? 56 : 42) + (calm ? 0 : 10 * S.kick); cam.updateProjectionMatrix(); PX.value = rt.height / 2 / Math.tan(cam.fov * Math.PI / 360) }
 function reset() { Object.assign(S, { x: roadX(0), z: 0, a: roadA(0), v: 0, st: 0, stop: 0, fly: 0, va: roadA(0), h: null, vY: 0, P: 0, vP: 0, R: 0, vR: 0, charge: 1, burst: false, brake: false, kick: 0, drip: 0, wet: 0, kx: 0, kz: 0, time: 0, said: '', look: 0, flag: null, note: 0, lose: 0, say: null, packs: 5, leapT: 0, leapt: -1, j0: null, jump: 0, far: 0, dry: true, pop: 0 }); packs.forEach(m => m.visible = true); packed(); $('pop').className = $('pk').className = ''; $('note').className = ''; env.visible = false; fx.clear(); way.reset(); S.splits = []; S.seen = []; rival.load(COURSE.day); rival.reset(); zoo.reset(); S.fox = 0; S.foxy = ''; Object.assign(S, { home: 0, hc: 0, mud: 0.1, wave: 0, park: 0, last: null }); $('skip').hidden = true; today_(); count(); $('say').className = ''; S.camA = S.a; for (const b of boxes) b.flag.rotation.z = -1.5; mail() }
 const mail = () => [...$('mail').children].forEach((e, i) => e.classList.toggle('on', i < S.stop))
 
@@ -126,7 +130,7 @@ function meet(w) {
   if (w === 'gift') { S.fox++; S.charge = 1; if (S.packs < 5) { S.packs++; packs[ORDER[5 - S.packs]].visible = true; packed(); pop('여우가 소포를 찾아 줬어요!', 4) } else pop('여우가 고맙대요! +100', 4) }
   if (w === 'fled') pop('여우가 놀라 달아났어요', 1, 'slow')
 }
-function warn(s) { if (S.foxy === 'on') return; const [k, m] = way.ahead(s), id = k + Math.round(s + m), far = k === 'wall' || k === 'brook' ? 34 : 24; if (k === 'brook' && S.charge < 1 && !S.burst && S.said !== id) { if (S.said) $('say').className = ''; return } if (m < far && m > 3 && S.said !== id) { S.said = id; if (k !== 'rock' || !S.rock) { if (k === 'rock') S.rock = true; $('hint').hidden = true; $('say').textContent = SAY[k]; $('say').className = 'on' + (k === 'log' ? ' red' : '') } } else if (S.said && m > far + 1 || m <= 3) $('say').className = '' }
+function warn(s) { if (S.foxy === 'on') return; const [k, m] = way.ahead(s), id = k + Math.round(s + m), far = (k === 'wall' || k === 'brook' ? 34 : 24) + (chair.on ? 6 : 0); if (k === 'brook' && S.charge < 1 && !S.burst && S.said !== id) { if (S.said) $('say').className = ''; return } if (m < far && m > 3 && S.said !== id) { S.said = id; if (k !== 'rock' || !S.rock) { if (k === 'rock') S.rock = true; $('hint').hidden = true; $('say').textContent = SAY[k]; $('say').className = 'on' + (k === 'log' ? ' red' : '') } } else if (S.said && m > far + 1 || m <= 3) $('say').className = '' }
 let tsec = -1
 function tick() { const n = Math.floor(S.time); if (n !== tsec) { tsec = n; $('time').textContent = `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}` } }
 // Speedometer and the booster's charge
@@ -160,7 +164,7 @@ const count = () => { for (const b of document.querySelectorAll('.box')) b.inner
 const today_ = () => { const [, m, d] = COURSE.day.split('-'); $('day').textContent = `${+m}월 ${+d}일의 길` }
 function give(dt) {
   const f0 = S.fly; S.fly += dt; const b = boxes[S.stop], t = clamp((S.fly - 0.35) / 1.15, 0, 1); env.visible = S.fly > 0.35 && t < 1
-  v1.set(0.1, 2.55, 0.2).applyMatrix4(bus.matrixWorld); v2.set(-0.32, 1.2, 0).applyMatrix4(b.g.matrixWorld); env.position.lerpVectors(v1, v2, t); env.position.y += Math.sin(t * Math.PI) * 1.3; env.rotation.set(t * 5, t * 7, 0.4)
+  v1.set(...(chair.on ? [0.05, 1.3, -0.75] : [0.1, 2.55, 0.2])).applyMatrix4(bus.matrixWorld); v2.set(-0.32, 1.2, 0).applyMatrix4(b.g.matrixWorld); env.position.lerpVectors(v1, v2, t); env.position.y += Math.sin(t * Math.PI) * 1.3; env.rotation.set(t * 5, t * 7, 0.4)
   if (f0 < 1.5 && S.fly >= 1.5) { sound.chime(); S.flag = { b, t: 0 } }
   // On the way, the letter opens above the road and the bus is off again at once from where it stands.
   if (S.fly >= 1.6 && !S.splits[S.stop]) S.splits[S.stop] = +S.time.toFixed(2)
@@ -231,7 +235,8 @@ function pose(dt) {
   if (S.mode !== 'load') fx.track([2, 3].map(i => [X4[i], Z4[i], S.air > 0 || waterAt(X4[i], Z4[i]) > H[i] || -S.z > 574 ? 0 : 0.34 + 0.4 * S.drip + (S.brake ? 0.25 : 0)]), S.a, S.v * dt)
   if (S.kick > 0.05 || S.v < 3 && chance(6)) { v1.set(-0.5, 0.33, 2.02).applyMatrix4(bus.matrixWorld); if (S.burst) { fx.fire(v1.x, v1.y, v1.z, bx * -S.v * 0.6, bz * -S.v * 0.6); fx.fire(v1.x + bx * 0.15, v1.y, v1.z + bz * 0.15, -bx * S.v * 0.5, -bz * S.v * 0.5) } else fx.smoke(v1.x, v1.y, v1.z, bx * 0.6, bz * 0.6) }
   fx.step(dt)
-  // Camera
+  // Camera. From the seat, low eyes look straight into the sun's glare on water, so uSeat softens it.
+  { if (S.view && !chair.ready) chair.load(); const v = S.view && chair.ready && (S.mode === 'drive' || S.mode === 'give'); if (v !== chair.on) { chair.set(v); snap = true; cam.near = v ? 0.07 : 0.3; post.material.uniforms.mini.value = v ? 0 : 1; U.uSeat.value = v ? 1 : 0; finish.apply(); lens(); document.body.classList.toggle('seat', v) } }
   S.camA += wrapA(S.a - S.camA) * (1 - Math.exp(-dt * 2.4)); let A = S.camA, D = (tall ? 9.6 : 8.4) + S.kick * 0.9 + clamp(S.lon, -6, 6) * 0.05, Y = tall ? 4.3 : 3.5; const HM = S.home > 0
   // Into the village the camera rises a little, then swings round to the front to meet the postman's wave.
   if (HM) { S.hc = Math.min(1, S.hc + (-S.z > 591 ? dt / 6 : 0)); const h = ss(0, 1, S.hc); A += 2.42 * h; D += ((tall ? 8.6 : 6.6) - D) * h; Y += 0.5 * ss(528, 560, -S.z) * (1 - h) + ((tall ? 2.3 : 1.75) - Y) * h }
@@ -239,15 +244,17 @@ function pose(dt) {
   let cx = S.x - Math.sin(A) * D, cz = S.z + Math.cos(A) * D
   // Keep the camera over the road, out of the trunks on either side.
   if (S.mode !== 'title' && !S.hc) { const d = side(cx, cz), e = 3.3 * Math.tanh(d / 3.3) - d, r = roadA(cz); cx += e * Math.cos(r); cz += e * Math.sin(r) }
-  const ty = y + Y; v1.set(cx, Math.max(ty, height(cx, cz) + 1.2), cz); if (S.t < 0.1 || cam.position.distanceTo(v1) > 14) cam.position.copy(v1); else { cam.position.x = v1.x; cam.position.z = v1.z; cam.position.y += (v1.y - cam.position.y) * (1 - Math.exp(-dt * 4)) }
+  const ty = y + Y; v1.set(cx, Math.max(ty, height(cx, cz) + 1.2), cz); if (S.t < 0.1 || snap || cam.position.distanceTo(v1) > 14) cam.position.copy(v1); else { cam.position.x = v1.x; cam.position.z = v1.z; cam.position.y += (v1.y - cam.position.y) * (1 - Math.exp(-dt * 4)) }
   const f = tall ? 5 : 4.2; S.shake *= Math.exp(-dt * 5); const sh = calm ? 0 : S.shake * 0.10 + S.kick * 0.012
   cam.position.x += Math.sin(S.t * 61) * sh; cam.position.y += Math.sin(S.t * 73 + 1) * sh; { const h = HM ? ss(0, 1, S.hc) : 0, L = h ? S.camA : A, q = f * (1 - h); cam.lookAt(S.x + Math.sin(L) * q, y + (tall ? 0.9 : 1.15) + 0.25 * h, S.z - Math.cos(L) * q) }
+  // From the driver's seat: the eyes go a little ahead into a bend, and to the post box while a letter is handed over.
+  if (chair.on) { const b = boxes[Math.min(S.stop, boxes.length - 1)].g.position, m = clamp(wrapA(Math.atan2(b.x - S.x, S.z - b.z) - S.a), -0.7, 0.7), g = clamp(wrapA(roadA(S.z - 11) - S.a) * 0.45, -0.24, 0.24); chair.look(cam, bus, S, dt, { gaze: g + (m * 0.75 - g) * S.look, V: finish.L.view, tall, calm, snap, dim: { morning: 0.9, dusk: 1, night: 0.62 }[sky.now], blink: car.blinking }) } snap = false
   { const o = ss(535, 588, -S.z); U.uFogK.value = 0.0172 - 0.0075 * o; U.uOpen.value = o; U.uTown.value = ss(566, 590, -S.z) * MOOD[sky.now].lamp * 0.13 }
   { const m = MOOD[sky.now], q = Math.sin(S.a) , w = -Math.cos(S.a), b = boxes[Math.min(S.stop, boxes.length - 1)]; U.uHead.value.set(S.x + q * 2, S.Y + 0.95, S.z + w * 2, m.head); U.uHeadD.value.set(q, -0.09 + S.P * 0.8, w).normalize(); beam.material.uniforms.k.value = m.head * 0.0042 * (1 - ss(0, 0.4, S.hc)); beam.visible = m.head > 0; v2.set(0, 1.75, 0).applyMatrix4(b.g.matrixWorld); U.uLamp.value.set(v2.x, v2.y, v2.z, m.lamp) }
-  post.material.uniforms.bo.value = calm ? 0 : S.kick; if (Math.abs(S.kick - S.lk) > 0.004) { S.lk = S.kick; lens() }
+  post.material.uniforms.bo.value = calm ? 0 : S.kick * (chair.on ? 0.45 : 1); if (Math.abs(S.kick - S.lk) > 0.004) { S.lk = S.kick; lens() }
   U.uBus.value = avg; sun.target.position.set(S.x - SUN.x * 1.2, y + 0.6, S.z - SUN.z * 1.2); sun.position.copy(sun.target.position).addScaledVector(SUN, 20)
 }
-function draw() { world.cull(S.z, S.hc > 0 ? 100 : 32); R.setRenderTarget(rt); R.render(scene, cam); R.setRenderTarget(null); R.render(post, cam) }
+function draw() { world.cull(S.z, S.hc > 0 ? 100 : 32); chair.mirror(R, scene, bus, sun, ratio < 1 || spare ? 6 : 2); R.setRenderTarget(rt); R.render(scene, cam); finish.occlusion(); R.setRenderTarget(null); R.render(post, cam) }
 function step(dt) { S.t += dt; U.uT.value = S.t; if (S.mode === 'give') give(dt); if (S.mode === 'home') { S.home += dt; if (S.park > 5.2 || S.home > 32) card() } else if (S.home > 0) S.home += dt
   sound.mix(S.mode === 'drive' ? S.v : 0, S.burst); town.step(dt, S, S.home)
   if (S.flag) { S.flag.t += dt; S.flag.b.flag.rotation.z = -1.5 * (1 - ss(0, 0.5, S.flag.t)); if (S.flag.t > 0.5) S.flag = null }
@@ -257,18 +264,21 @@ function step(dt) { S.t += dt; U.uT.value = S.t; if (S.mode === 'give') give(dt)
   if (S.pop > 0 && (S.pop -= dt) <= 0) $('pop').className = ''
   if (S.note > 0 && (S.note -= dt) <= 0) $('note').className = ''
   if (S.mode !== 'load') drive(dt); pose(dt); rival.step(S, dt, S.mode === 'drive') }
-let last = 0, slow = 0, cnt = 0, before = 0, tuned = false
+let last = 0, slow = 0, cnt = 0, before = 0, tuned = false, spare = 0
 function frame(t) {
   requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; if (document.hidden) return
   // A slow phone gets two short steps instead of one long one, so nothing can be driven through.
   { const d = clamp(raw, 0.001, 0.05); if (d > 0.034) step(d / 2); step(d > 0.034 ? d / 2 : d) } draw()
   // If the phone cannot keep up, draw fewer pixels instead of dropping frames.
   if (raw < 0.2 && !tuned && ++cnt > 20) { slow += raw; if (cnt === 65) { const ms = slow / 45
+    // First give up the occlusion; only if that is not enough, draw fewer pixels.
+    if (spare === 0 && ms > 0.0235 && finish.L.ao.on && finish.save(true)) { spare = 1; before = ms; slow = cnt = 0; return }
+    if (spare === 1) { spare = 2; if (ms > before * 0.93) finish.save(false); before = 0; if (ms <= 0.0235) { slow = cnt = 0; return } }
     if (before && ms > before * 0.93) { ratio = Math.min(1, ratio / 0.8); size(); tuned = true } // no gain: the screen itself is capped, keep it sharp
     else if (ms > 0.0235 && ratio > 0.5) { before = ms; ratio *= 0.8; size() } else before = 0
     slow = cnt = 0 } }
 }
-function go() { document.activeElement?.blur(); sound.start(); S.mode = 'drive'; $('title').hidden = $('letter').hidden = true; $('hud').hidden = $('side').hidden = $('ctl').hidden = false; if (!S.stop) { $('hint').hidden = false; $('hint').style.opacity = 1; setTimeout(() => $('hint').style.opacity = 0, 5000) } }
+function go() { document.activeElement?.blur(); sound.start(); chair.load(); S.mode = 'drive'; $('title').hidden = $('letter').hidden = true; $('hud').hidden = $('side').hidden = $('ctl').hidden = false; if (!S.stop) { $('hint').hidden = false; $('hint').style.opacity = 1; setTimeout(() => $('hint').style.opacity = 0, 5000) } }
 $('start').onclick = go
 async function when(k) { await sky.set(k); way.relay(); town.mood(k); sound.music(k); sound.night = k === 'night'; for (const b of document.querySelectorAll('.when button')) b.setAttribute('aria-pressed', b.dataset.k === k) }
 for (const e of document.querySelectorAll('.when')) { e.innerHTML = Object.entries(MOOD).map(([k, m]) => `<button data-k="${k}">${m.name}</button>`).join(''); e.onclick = v => { const b = v.target.closest('button'); if (b) when(b.dataset.k).catch(console.error) } }
@@ -276,6 +286,10 @@ for (const b of document.querySelectorAll('.box')) b.onclick = () => book()
 $('next').onclick = () => { if (S.stop === STOPS.length) reset(); sound.again(); go() }
 const skip = () => { if (S.mode === 'home' && S.home > 1.2) card() }; $('skip').onclick = skip
 $('mute').onclick = () => { const on = sound.toggle(); $('mute').innerHTML = SPK(on); $('mute').setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기') }
+const EYE = v => v ? '<svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13" cy="13" r="9.500"/><circle cx="13" cy="13" r="2.500"/><path d="M3.500 13h7M15.500 13h7M13 15.500v7"/></svg>' : '<svg width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11h20v7H4zM6 11l2-6h12l2 6"/><path d="M7 18v3M21 18v3" stroke-width="3.500"/></svg>'
+function view(v) { S.view = v; mem.set('view', v); $('eye').innerHTML = `<span class="${v ? 'now' : ''}">1인칭</span><span class="${v ? '' : 'now'}">3인칭</span><kbd>C</kbd>`; $('eye').setAttribute('aria-label', v ? '지금 1인칭, 3인칭으로 바꾸기' : '지금 3인칭, 1인칭으로 바꾸기') } view(!!mem.get('view', false))
+$('eye').onclick = () => { view(!S.view); $('eye').blur() }
+addEventListener('keydown', e => { if (e.code === 'KeyC' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && S.mode === 'drive') view(!S.view) })
 // Keys go by their place on the keyboard, so Korean and English input work alike.
 const keys = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }, held = new Set(), upd = () => S.key = [...held].reduce((s, k) => s + keys[k], 0)
 const pedal = on => { S.brake = on && S.mode === 'drive'; $('brake').classList.toggle('on', S.brake); if (S.brake) S.burst = false }
