@@ -1,17 +1,17 @@
 // Forest mail truck: loading, driving, deliveries, camera and the final picture.
 import * as T from 'three'
-import { build, geo, lit, U, SUN, LEN, roadX, roadA, side, height, waterAt, brook, clamp, ss } from './world.js?v=dd670b47'
-import { effects, PX } from './fx.js?v=dd670b47'
-import { course, ground, SOFT } from './crash.js?v=dd670b47'
-import { sound } from './sound.js?v=dd670b47'
-import { COURSE } from './course.js?v=dd670b47'
-import { mem, LETTERS, got, draw as letter, ghost } from './keep.js?v=dd670b47'
-import { animals } from './animal.js?v=dd670b47'
-import { moods, MOOD, byClock } from './mood.js?v=dd670b47'
-import { village, END } from './village.js?v=dd670b47'
-import { truck, WR } from './truck.js?v=dd670b47'
-import { look, softShadows, TONE } from './look.js?v=dd670b47'
-import { seat } from './seat.js?v=dd670b47'
+import { build, geo, lit, U, SUN, LEN, roadX, roadA, side, height, waterAt, brook, clamp, ss } from './world.js?v=20fbf461'
+import { effects, PX } from './fx.js?v=20fbf461'
+import { course, ground, SOFT } from './crash.js?v=20fbf461'
+import { sound } from './sound.js?v=20fbf461'
+import { COURSE } from './course.js?v=20fbf461'
+import { mem, LETTERS, got, draw as letter, ghost } from './keep.js?v=20fbf461'
+import { animals } from './animal.js?v=20fbf461'
+import { moods, MOOD, byClock } from './mood.js?v=20fbf461'
+import { village, END } from './village.js?v=20fbf461'
+import { truck, WR } from './truck.js?v=20fbf461'
+import { look, softShadows, TONE } from './look.js?v=20fbf461'
+import { seat } from './seat.js?v=20fbf461'
 const $ = i => document.getElementById(i), calm = matchMedia('(prefers-reduced-motion:reduce)').matches
 const STOPS = [150, 330, 520]
 const S = { home: 0, hc: 0, mud: 0.1, wave: 0, park: 0, last: null, res: '', mode: 'load', x: 0, z: 0, a: 0, v: 0, st: 0, stop: 0, t: 0, fly: 0, key: 0, touch: new Map(), spin: 0, camA: 0,
@@ -26,8 +26,8 @@ async function load() {
   const names = ['dirt_d.jpg', 'dirt_n.jpg', 'turf.jpg', 'turf_n.jpg', 'bark_d.jpg', 'bark_n.jpg', 'rock_d.jpg', 'rock_n.jpg', 'log_d.jpg', 'log_n.jpg', 'obs_d.jpg', 'obs_n.jpg', 'bus_c.jpg', 'bus_m.jpg', 'cob_d.jpg', 'cob_n.jpg', 'light.webp', 'env.png', 'fox.jpg', 'clump.webp', 'frond.webp', 'leather_d.jpg', 'leather_n.jpg'], X = {}
   let n = 0; const tick = () => $('load').textContent = `숲을 준비하고 있습니다 ${Math.round(++n / (names.length + 1) * 100)}%`
   const tl = new T.TextureLoader()
-  const [M] = await Promise.all([fetch('models.json?v=dd670b47').then(r => { if (!r.ok) throw Error('models'); return r.json() }).then(m => (tick(), m)),
-    ...names.map(async f => { const t = await tl.loadAsync('tex/' + f + '?v=dd670b47'), k = f.split('.')[0]; if (!/_n$|_m$|light|env/.test(k)) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = /dirt|turf|bus|cob/.test(k) ? 8 : 4; if (/light|env/.test(k)) { t.generateMipmaps = false; t.minFilter = T.LinearFilter } X[k] = t; tick() })])
+  const [M] = await Promise.all([fetch('models.json?v=20fbf461').then(r => { if (!r.ok) throw Error('models'); return r.json() }).then(m => (tick(), m)),
+    ...names.map(async f => { const t = await tl.loadAsync('tex/' + f + '?v=20fbf461'), k = f.split('.')[0]; if (!/_n$|_m$|light|env/.test(k)) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = /dirt|turf|bus|cob/.test(k) ? 8 : 4; if (/light|env/.test(k)) { t.generateMipmaps = false; t.minFilter = T.LinearFilter } X[k] = t; tick() })])
   return [M, X]
 }
 function part(o) { const e = o.mat.e, m = new T.MeshStandardMaterial({ metalness: o.mat.m, roughness: o.mat.r, envMapIntensity: 1.5 }); m.color.setRGB(...o.mat.c); if (e) m.emissive.setRGB(...e).multiplyScalar(1.6); const q = new T.Mesh(geo(o), lit(m, { kind: 'bus', root: 'bus', key: 'part' })); q.receiveShadow = true; q.castShadow = true; return q }
@@ -70,7 +70,7 @@ function setup([M, X]) {
 let tall = false, snap = false
 function size() { const w = innerWidth, h = innerHeight; tall = h > w; const p = Math.min(devicePixelRatio, 2) * ratio; R.setPixelRatio(p); R.setSize(w, h, false); rt.setSize(Math.round(w * p), Math.round(h * p)); finish.size(); post.material.uniforms.px.value.set(w, h); cam.aspect = w / h; lens() }
 function lens() { cam.fov = chair.on ? finish.L.view.wide + (tall ? 14 : 0) + (calm ? 0 : 6 * S.kick) : (tall ? 56 : 42) + (calm ? 0 : 10 * S.kick); cam.updateProjectionMatrix(); PX.value = rt.height / 2 / Math.tan(cam.fov * Math.PI / 360) }
-function reset() { Object.assign(S, { x: roadX(0), z: 0, a: roadA(0), v: 0, st: 0, stop: 0, fly: 0, va: roadA(0), h: null, vY: 0, P: 0, vP: 0, R: 0, vR: 0, charge: 1, burst: false, brake: false, kick: 0, drip: 0, wet: 0, kx: 0, kz: 0, time: 0, said: '', look: 0, flag: null, note: 0, lose: 0, say: null, packs: 5, leapT: 0, leapt: -1, j0: null, jump: 0, far: 0, dry: true, pop: 0 }); packs.forEach(m => m.visible = true); packed(); $('pop').className = $('pk').className = ''; $('note').className = ''; env.visible = false; fx.clear(); way.reset(); S.splits = []; S.seen = []; rival.load(COURSE.day); rival.reset(); zoo.reset(); S.fox = 0; S.foxy = ''; Object.assign(S, { home: 0, hc: 0, mud: 0.1, wave: 0, park: 0, last: null }); $('skip').hidden = true; today_(); count(); $('say').className = ''; S.camA = S.a; for (const b of boxes) b.flag.rotation.z = -1.5; mail() }
+function reset() { S.tour = false; S.pan = 0; Object.assign(S, { x: roadX(0), z: 0, a: roadA(0), v: 0, st: 0, stop: 0, fly: 0, va: roadA(0), h: null, vY: 0, P: 0, vP: 0, R: 0, vR: 0, charge: 1, burst: false, brake: false, kick: 0, drip: 0, wet: 0, kx: 0, kz: 0, time: 0, said: '', look: 0, flag: null, note: 0, lose: 0, say: null, packs: 5, leapT: 0, leapt: -1, j0: null, jump: 0, far: 0, dry: true, pop: 0 }); packs.forEach(m => m.visible = true); packed(); $('pop').className = $('pk').className = ''; $('note').className = ''; env.visible = false; fx.clear(); way.reset(); S.splits = []; S.seen = []; rival.load(COURSE.day); rival.reset(); zoo.reset(); S.fox = 0; S.foxy = ''; Object.assign(S, { home: 0, hc: 0, mud: 0.1, wave: 0, park: 0, last: null }); $('skip').hidden = true; today_(); count(); $('say').className = ''; S.camA = S.a; for (const b of boxes) b.flag.rotation.z = -1.5; mail() }
 const mail = () => [...$('mail').children].forEach((e, i) => e.classList.toggle('on', i < S.stop))
 
 const BOX = '<svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 6l10-4 10 4v10l-10 4-10-4zM2 6l10 4 10-4M12 10v10"/></svg>'
@@ -85,7 +85,7 @@ function lose() {
 }
 const input = () => { let k = S.key; for (const x of S.touch.values()) k += x; return clamp(k, -1, 1) }
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a))
-const CRUISE = 8.6, BURST = 16.5
+const PAN = 1.1, CRUISE = 8.6, BURST = 16.5
 function boost() { if (S.mode === 'drive' && S.charge >= 1 && !S.brake && (STOPS[S.stop] ?? 1e9) + S.z > 34) { S.burst = true; S.shake = Math.max(S.shake, 0.4); sound.boost() } }
 function drive(dt) {
   const d = side(S.x, S.z), ra = roadA(S.z), home = S.mode === 'home', rem = (home ? END : STOPS[S.stop] ?? 1e9) + S.z, off = Math.abs(d) > 2.4, coming = rem < 15, on = S.mode === 'drive', go = on || home, v0 = S.v, a0 = S.a
@@ -169,12 +169,13 @@ function give(dt) {
   // On the way, the letter opens above the road and the bus is off again at once from where it stands.
   if (S.fly >= 1.6 && !S.splits[S.stop]) S.splits[S.stop] = +S.time.toFixed(2)
   // The last one: the road is done, so the truck drives itself on into the village.
-  if (S.fly >= 1.6 && S.stop === STOPS.length - 1 && town.ready) { const l = letter(S.seen); S.seen.push(l.i); S.stop++; mail(); env.visible = false; S.last = l; S.res = result(); S.mode = 'home'; S.home = 0.001; S.park = 0; S.note = 7.5; $('nt').innerHTML = `${l.from}${l.fresh ? ' <em>새 편지</em>' : ''}`; $('np').textContent = l.text; $('note').className = 'on'; $('say').className = $('pop').className = ''; $('hud').hidden = $('ctl').hidden = $('hint').hidden = true; pedal(false); $('skip').hidden = false; sound.home(); return }
+  if (S.fly >= 1.6 && S.stop === STOPS.length - 1 && town.ready) { const l = letter(S.seen); S.seen.push(l.i); S.stop++; mail(); env.visible = false; S.last = l; S.res = result(); S.mode = 'home'; S.home = 0.001; S.park = 0; S.note = 7.5; $('nt').innerHTML = `${l.from}${l.fresh ? ' <em>새 편지</em>' : ''}`; $('np').textContent = l.text; $('note').className = 'on'; $('say').className = $('pop').className = ''; $('hud').hidden = $('ctl').hidden = $('hint').hidden = true; pedal(false); label('건너뛰기'); $('skip').hidden = false; $('eye').hidden = true; sound.home(); return }
   if (S.fly >= 1.6 && S.stop < STOPS.length - 1) { sound.ready(); const gap = rival.split(S.stop, S.time), l = letter(S.seen); S.seen.push(l.i); S.stop++; mail(); env.visible = false; S.mode = 'drive'; S.note = 7.5; $('nt').innerHTML = `${l.from}${l.fresh ? ' <em>새 편지</em>' : ''}`; $('np').textContent = l.text; if (gap !== null) pop(Math.abs(gap) < 0.1 ? '최고 기록과 나란히!' : `최고 기록보다 ${Math.abs(gap).toFixed(1)}초 ${gap > 0 ? '빨라요' : '늦어요'}`, 2, gap < 0 ? 'slow' : false); $('note').className = 'on'; return }
   if (S.fly > 2.2) { S.stop++; mail(); S.last = letter(S.seen); S.seen.push(S.last.i); S.res = result(); card() }
 }
+function label(t) { $('skip').innerHTML = t + '<kbd>엔터</kbd>' }
 function card() {
-  { S.mode = 'letter'; const l = S.last; $('note').className = ''; S.note = 0; $('skip').hidden = true; $('ln').innerHTML = `${l.from}${l.fresh ? ' <em>새 편지</em>' : ''}`; $('lt').textContent = l.text; $('next').textContent = '처음부터 다시 달리기'; $('res').innerHTML = S.res; count(); $('say').className = ''; $('letter').hidden = false; $('hud').hidden = $('ctl').hidden = true; S.brake = false; $('brake').classList.remove('on'); $('next').focus({ preventScroll: true }) }
+  { S.mode = 'letter'; S.tour = false; $('eye').hidden = true; const l = S.last; $('note').className = ''; S.note = 0; $('skip').hidden = true; $('ln').innerHTML = `${l.from}${l.fresh ? ' <em>새 편지</em>' : ''}`; $('lt').textContent = l.text; $('next').textContent = '다시 달리기'; $('res').innerHTML = S.res; count(); $('say').className = ''; $('letter').hidden = false; $('hud').hidden = $('ctl').hidden = true; S.brake = false; $('brake').classList.remove('on'); $('next').focus({ preventScroll: true }) }
 }
 const CF = [1.13, 1.13, -1.13, -1.13], CR = [-0.8, 0.8, -0.8, 0.8], WN = ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'], rnd = (a, b) => a + Math.random() * (b - a)
 // Four springs hold the body up. Each pushes by how far its own wheel is squeezed, and none can pull the bus down,
@@ -239,7 +240,7 @@ function pose(dt) {
   { if (S.view && !chair.ready) chair.load(); const v = S.view && chair.ready && (S.mode === 'drive' || S.mode === 'give'); if (v !== chair.on) { chair.set(v); snap = true; cam.near = v ? 0.07 : 0.3; post.material.uniforms.mini.value = v ? 0 : 1; U.uSeat.value = v ? 1 : 0; finish.apply(); lens(); document.body.classList.toggle('seat', v) } }
   S.camA += wrapA(S.a - S.camA) * (1 - Math.exp(-dt * 2.4)); let A = S.camA, D = (tall ? 9.6 : 8.4) + S.kick * 0.9 + clamp(S.lon, -6, 6) * 0.05, Y = tall ? 4.3 : 3.5; const HM = S.home > 0
   // Into the village the camera rises a little, then swings round to the front to meet the postman's wave.
-  if (HM) { S.hc = Math.min(1, S.hc + (-S.z > 591 ? dt / 6 : 0)); const h = ss(0, 1, S.hc); A += 2.42 * h; D += ((tall ? 8.6 : 6.6) - D) * h; Y += 0.5 * ss(528, 560, -S.z) * (1 - h) + ((tall ? 2.3 : 1.75) - Y) * h }
+  if (HM) { S.hc = Math.min(1, S.hc + (-S.z > 591 ? dt / 6 : 0)); const h = ss(0, 1, S.hc); A += 2.42 * h; D += ((tall ? 8.6 : 6.6) - D) * h; Y += 0.5 * ss(528, 560, -S.z) * (1 - h) + ((tall ? 2.3 : 1.75) - Y) * h; if (S.tour) { S.pan = clamp(S.pan + input() * dt * 0.7, -PAN, PAN); if (S.home > 36) sound.again() } else S.pan *= Math.exp(-dt * 2); A += S.pan * h; Y += Math.abs(S.pan) * 0.5 * h }
   if (S.mode === 'title') { A += calm ? 0.45 : 0.42 + Math.sin(S.t * 0.13) * 0.18; D *= 0.95; Y = tall ? 3.4 : 2.7 } S.look += ((S.mode === 'give' || S.mode === 'letter' && !S.home ? 1 : 0) - S.look) * (1 - Math.exp(-dt * 2.2)); A -= 0.24 * S.look
   let cx = S.x - Math.sin(A) * D, cz = S.z + Math.cos(A) * D
   // Keep the camera over the road, out of the trunks on either side.
@@ -255,7 +256,7 @@ function pose(dt) {
   U.uBus.value = avg; sun.target.position.set(S.x - SUN.x * 1.2, y + 0.6, S.z - SUN.z * 1.2); sun.position.copy(sun.target.position).addScaledVector(SUN, 20)
 }
 function draw() { world.cull(S.z, S.hc > 0 ? 100 : 32); chair.mirror(R, scene, bus, sun, ratio < 1 || spare ? 6 : 2); R.setRenderTarget(rt); R.render(scene, cam); finish.occlusion(); R.setRenderTarget(null); R.render(post, cam) }
-function step(dt) { S.t += dt; U.uT.value = S.t; if (S.mode === 'give') give(dt); if (S.mode === 'home') { S.home += dt; if (S.park > 5.2 || S.home > 32) card() } else if (S.home > 0) S.home += dt
+function step(dt) { S.t += dt; U.uT.value = S.t; if (S.mode === 'give') give(dt); if (S.mode === 'home') { S.home += dt; if (!S.tour && (S.park > 5.2 || S.home > 32)) card() } else if (S.home > 0) S.home += dt
   sound.mix(S.mode === 'drive' ? S.v : 0, S.burst); town.step(dt, S, S.home)
   if (S.flag) { S.flag.t += dt; S.flag.b.flag.rotation.z = -1.5 * (1 - ss(0, 0.5, S.flag.t)); if (S.flag.t > 0.5) S.flag = null }
   if (S.lose) lose()
@@ -278,13 +279,17 @@ function frame(t) {
     else if (ms > 0.0235 && ratio > 0.5) { before = ms; ratio *= 0.8; size() } else before = 0
     slow = cnt = 0 } }
 }
-function go() { document.activeElement?.blur(); sound.start(); chair.load(); S.mode = 'drive'; $('title').hidden = $('letter').hidden = true; $('hud').hidden = $('side').hidden = $('ctl').hidden = false; if (!S.stop) { $('hint').hidden = false; $('hint').style.opacity = 1; setTimeout(() => $('hint').style.opacity = 0, 5000) } }
+function go() { document.activeElement?.blur(); sound.start(); chair.load(); S.mode = 'drive'; $('title').hidden = $('letter').hidden = true; $('hud').hidden = $('side').hidden = $('ctl').hidden = $('eye').hidden = false; if (!S.stop) { $('hint').hidden = false; $('hint').style.opacity = 1; setTimeout(() => $('hint').style.opacity = 0, 5000) } }
 $('start').onclick = go
 async function when(k) { await sky.set(k); way.relay(); town.mood(k); sound.music(k); sound.night = k === 'night'; for (const b of document.querySelectorAll('.when button')) b.setAttribute('aria-pressed', b.dataset.k === k) }
 for (const e of document.querySelectorAll('.when')) { e.innerHTML = Object.entries(MOOD).map(([k, m]) => `<button data-k="${k}">${m.name}</button>`).join(''); e.onclick = v => { const b = v.target.closest('button'); if (b) when(b.dataset.k).catch(console.error) } }
 for (const b of document.querySelectorAll('.box')) b.onclick = () => book()
 $('next').onclick = () => { if (S.stop === STOPS.length) reset(); sound.again(); go() }
-const skip = () => { if (S.mode === 'home' && S.home > 1.2) card() }; $('skip').onclick = skip
+const skip = () => { if (S.tour || S.mode === 'home' && S.home > 1.2) card() }; $('skip').onclick = skip
+// Put the result away and stay in the village; an arrival that was skipped plays on to its end.
+function tour() { document.activeElement?.blur(); $('letter').hidden = true; S.tour = true; if (S.home > 0) S.mode = 'home'; label('결과 보기'); $('skip').hidden = false; if (S.home > 0) { $('say').textContent = '좌우를 눌러 둘러보세요'; $('say').className = 'on'; setTimeout(() => { if (S.tour) $('say').className = '' }, 4000) } }
+function first() { reset(); sound.again(); S.mode = 'title'; snap = true; $('letter').hidden = $('side').hidden = $('hud').hidden = $('ctl').hidden = true; $('title').hidden = false; document.activeElement?.blur() }
+$('close').onclick = tour; $('first').onclick = first; $('letter').onclick = e => { if (e.target === $('letter')) tour() }
 $('mute').onclick = () => { const on = sound.toggle(); $('mute').innerHTML = SPK(on); $('mute').setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기') }
 const EYE = v => v ? '<svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13" cy="13" r="9.500"/><circle cx="13" cy="13" r="2.500"/><path d="M3.500 13h7M15.500 13h7M13 15.500v7"/></svg>' : '<svg width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11h20v7H4zM6 11l2-6h12l2 6"/><path d="M7 18v3M21 18v3" stroke-width="3.500"/></svg>'
 function view(v) { S.view = v; mem.set('view', v); $('eye').innerHTML = `<span class="${v ? 'now' : ''}">1인칭</span><span class="${v ? '' : 'now'}">3인칭</span><kbd>C</kbd>`; $('eye').setAttribute('aria-label', v ? '지금 1인칭, 3인칭으로 바꾸기' : '지금 3인칭, 1인칭으로 바꾸기') } view(!!mem.get('view', false))
@@ -299,7 +304,8 @@ const UP = ['Space', 'ArrowUp', 'KeyW'], DOWN = ['ArrowDown', 'KeyS']
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return
   if (S.mode === 'title' && e.code === 'Enter' && document.activeElement === document.body && !$('start').hidden && $('book').hidden) return go()
-  if (S.mode === 'home' && ['Enter', 'Space', 'Escape'].includes(e.code)) { e.preventDefault(); return skip() }
+  if (S.mode === 'letter' && !S.tour && e.code === 'Escape' && $('book').hidden) { e.preventDefault(); return tour() }
+  if ((S.mode === 'home' || S.tour) && ['Enter', 'Space', 'Escape'].includes(e.code)) { e.preventDefault(); return skip() }
   if (S.mode !== 'drive') return; if (UP.includes(e.code)) { e.preventDefault(); if (!e.repeat) boost() } else if (DOWN.includes(e.code)) { e.preventDefault(); pedal(true) }
 }); addEventListener('keyup', e => { if (DOWN.includes(e.code)) pedal(false); if (e.code === 'Space' && S.mode === 'drive') e.preventDefault() }); addEventListener('blur', () => pedal(false))
 addEventListener('keydown', e => { if (keys[e.code] && !e.ctrlKey && !e.metaKey && !e.altKey) { held.add(e.code); upd(); e.preventDefault() } }); addEventListener('keyup', e => { held.delete(e.code); upd() }); addEventListener('blur', () => { held.clear(); S.touch.clear(); upd() })

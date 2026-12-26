@@ -1,6 +1,6 @@
 // The village at the end of the forest. It is fetched while the title is showing and is only seen after the third letter.
 import * as T from 'three'
-import { geo, lit, U, height, roadA, clamp } from './world.js?v=dd670b47'
+import { geo, lit, U, height, roadA, clamp } from './world.js?v=20fbf461'
 export const END = 606
 export function village(R, scene, cam, M, X, way, fx) {
   const g = new T.Group(), folk = [], uWin = { value: 0.4 }, uVL = { value: null }, uDusk = { value: 0 }; let bell, meta, smoke = 0, ready = false
@@ -8,7 +8,7 @@ export function village(R, scene, cam, M, X, way, fx) {
   const house = (k, m, norm, extra = '') => lit(m, { kind: 'house', key: 'house' + k, uniforms: { uVL, uDusk, uWin, uWarm: U.uLamp }, vhead: 'attribute vec2 aU2;attribute float aL;varying vec2 vU2;varying float vL;', vbody: 'vU2=aU2;vL=aL;', fhead: 'varying vec2 vU2;varying float vL;uniform sampler2D uVL;uniform float uDusk,uWin;', frag: extra ? [['#include <emissivemap_fragment>', extra]] : [] })
   async function load() {
     const tl = new T.TextureLoader(), tx = {}
-    const [D] = await Promise.all([fetch('village.json?v=dd670b47').then(r => { if (!r.ok) throw Error('village'); return r.json() }), ...['plaster_d.jpg', 'roof_d.jpg', 'roof_n.jpg', 'stone_d.jpg', 'stone_n.jpg', 'wood_d.jpg', 'vlight.webp'].map(async f => { const t = await tl.loadAsync('tex/' + f + '?v=dd670b47'), k = f.split('.')[0]; if (/_d$/.test(k)) t.colorSpace = T.SRGBColorSpace; if (k !== 'vlight') { t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4 } tx[k] = t })])
+    const [D] = await Promise.all([fetch('village.json?v=20fbf461').then(r => { if (!r.ok) throw Error('village'); return r.json() }), ...['plaster_d.jpg', 'roof_d.jpg', 'roof_n.jpg', 'stone_d.jpg', 'stone_n.jpg', 'wood_d.jpg', 'vlight.webp'].map(async f => { const t = await tl.loadAsync('tex/' + f + '?v=20fbf461'), k = f.split('.')[0]; if (/_d$/.test(k)) t.colorSpace = T.SRGBColorSpace; if (k !== 'vlight') { t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4 } tx[k] = t })])
     uVL.value = tx.vlight; meta = D.meta; const std = o => new T.MeshStandardMaterial({ roughness: 0.92, vertexColors: true, envMapIntensity: 0.6, ...o }), n2 = k => new T.Vector2(k, k)
     const mats = { plaster: house('p', std({ map: tx.plaster_d })), roof: house('n', std({ map: tx.roof_d, normalMap: tx.roof_n, normalScale: n2(1.2) })), stone: house('n', std({ map: tx.stone_d, normalMap: tx.stone_n, normalScale: n2(1.2) })), wood: house('p', std({ map: tx.wood_d })), flat: house('f', std({ roughness: 0.7, side: T.DoubleSide })),
       glow: house('g', std({ color: '#3a3f3c', roughness: 0.12, envMapIntensity: 1.6 }), 0, 'totalEmissiveRadiance+=vColor.rgb*vec3(1.,.50,.16)*uWin;') }

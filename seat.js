@@ -1,6 +1,6 @@
 // The view from the driver's seat. The truck is driven open here: no roof, no pillars, no glass, so that the road stays wide and clear.
 import * as T from 'three'
-import { geo, lit } from './world.js?v=dd670b47'
+import { geo, lit } from './world.js?v=20fbf461'
 const PX = -0.36, BELT = 1.235, W = 1024, H = 420
 export function seat({ body, car, X, big }) {
   // The same models, less every triangle that would stand in the way. Only the index differs, so nothing is loaded twice.
@@ -69,7 +69,7 @@ open(car.cabin, t => top(t) > 1.3 || all(t, v => v[2] > -0.12 && v[1] > 0.99) ||
       if (!on || turn++ % every) return; const au = sun.shadow.autoUpdate; mc.position.set(0, 1.55, 0.6).applyMatrix4(bus.matrixWorld); rot.set(-0.06, -bus.rotation.y * -1 + Math.PI, 0); mc.quaternion.setFromEuler(rot); mc.updateMatrixWorld()
       bus.visible = false; sun.shadow.autoUpdate = false; R.setRenderTarget(mt); R.render(scene, mc); bus.visible = true; sun.shadow.autoUpdate = au; if (au) sun.shadow.needsUpdate = true
     },
-    load() { return asked ||= fetch('cockpit.json?v=dd670b47').then(r => { if (!r.ok) throw Error('cockpit'); return r.json() }).then(build).catch(e => { asked = null; console.warn(e) }) },
+    load() { return asked ||= fetch('cockpit.json?v=20fbf461').then(r => { if (!r.ok) throw Error('cockpit'); return r.json() }).then(build).catch(e => { asked = null; console.warn(e) }) },
     set(v) { if (v === on) return; on = v; for (const [m, a, b] of swap) m.geometry = v ? b : a; car.inside(v); pod.visible = room.visible = v; for (const m of mine) m.visible = v; was = '' },
     // gaze: how far to turn the head from the way the truck points. Steep tilts reach the eyes only in part, which is easier on the stomach.
     look(cam, bus, S, dt, { gaze, V, tall, calm, snap, dim, blink }) {
